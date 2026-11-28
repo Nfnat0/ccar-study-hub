@@ -33,6 +33,8 @@ interface QuestionCardProps {
   /** Optional override for flag state (e.g., per-session mock review flag) */
   flagOverride?: boolean;
   flagLabel?: string;
+  /** Disable global keyboard shortcuts when parent tab is hidden */
+  isActive?: boolean;
 }
 
 function isTypingElement(target: EventTarget | null): boolean {
@@ -57,6 +59,7 @@ export function QuestionCard({
   onExamSelectChange,
   flagOverride,
   flagLabel,
+  isActive = true,
 }: QuestionCardProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>(externalSelectedIds ?? []);
   const [submitted, setSubmitted] = useState(false);
@@ -130,6 +133,7 @@ export function QuestionCard({
 
   // PC Keyboard shortcuts: 1-4 / A-D select choice, Enter submits/advances, F toggles flag
   useEffect(() => {
+    if (!isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingElement(e.target)) return;
       const key = e.key.toLowerCase();
@@ -163,7 +167,7 @@ export function QuestionCard({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, submitted, examMode, selectedIds, eliminatedIds, onNext, onToggleFlag]);
+  }, [isActive, question, submitted, examMode, selectedIds, eliminatedIds, onNext, onToggleFlag]);
 
   const isCorrect = submitted ? checkIsCorrect(selectedIds) : false;
   const isFlagged = flagOverride !== undefined ? flagOverride : (progress?.flagged ?? false);
@@ -193,7 +197,7 @@ export function QuestionCard({
               type="button"
               onClick={onToggleFlag}
               aria-pressed={isFlagged}
-              className={`pressable min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              className={`pressable min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                 isFlagged
                   ? 'bg-[var(--flag-bg)] border-[var(--flag-border)] text-[var(--flag-ink)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
@@ -237,10 +241,47 @@ export function QuestionCard({
         </div>
 
         {/* Question Stem & Choices */}
-        <div className="p-5">
-          <h2 className="text-[16px] leading-[1.7] font-semibold text-[var(--ink-primary)] mb-5">
+        <div className="p-4 sm:p-5">
+          <h2 className="text-[15.5px] leading-[1.68] font-semibold text-[var(--ink-primary)] mb-4">
             <InlineCodeText text={question.question} />
           </h2>
+
+          {/* Instant Verdict Banner directly above choices so grading is visible without scrolling */}
+          {submitted && !examMode && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mb-4 px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2 animate-reveal ${
+                isCorrect
+                  ? 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
+                  : 'bg-[var(--wrong-bg)] border-[var(--wrong-border)] text-[var(--wrong-ink)]'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold text-sm">
+                {isCorrect ? (
+                  <>
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
+                    <span>正解</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-5 h-5 shrink-0" />
+                    <span>
+                      不正解（正解：
+                      {question.choices
+                        .filter((c) => c.isCorrect)
+                        .map((c) => c.id)
+                        .join(', ')}
+                      ）
+                    </span>
+                  </>
+                )}
+              </div>
+              <span className="text-[11px] font-semibold opacity-90 shrink-0">
+                {isCorrect ? '次の復習間隔へ' : '復習リストに追加'}
+              </span>
+            </div>
+          )}
 
           {question.multiSelect && !submitted && (
             <p className="text-xs font-medium text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3.5 py-2.5 rounded-xl mb-4">
@@ -293,12 +334,12 @@ export function QuestionCard({
                     </span>
                   )}
 
-                  <div className="flex items-start">
+                  <div className="flex items-stretch">
                     <button
                       type="button"
                       onClick={() => handleChoiceTap(choice.id)}
                       disabled={!examMode && submitted}
-                      className="pressable flex-1 text-left pl-4 pr-2 py-3.5 min-h-[54px] flex items-start gap-3 cursor-pointer disabled:cursor-default"
+                      className="pressable flex-1 text-left pl-3.5 pr-2.5 py-3 min-h-[52px] flex items-start gap-2.5 cursor-pointer disabled:cursor-default"
                     >
                       <span
                         className={`font-num shrink-0 w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center mt-0.5 ${badgeClass}`}
@@ -306,7 +347,7 @@ export function QuestionCard({
                         {choice.id}
                       </span>
                       <span
-                        className={`text-[14px] leading-[1.68] text-[var(--ink-primary)] flex-1 ${
+                        className={`text-[14px] leading-[1.65] text-[var(--ink-primary)] flex-1 ${
                           isEliminated ? 'line-through decoration-[var(--ink-muted)]' : ''
                         }`}
                       >
@@ -317,21 +358,24 @@ export function QuestionCard({
                       )}
                     </button>
 
-                    {/* Strike-through (消去法) toggle before submission */}
+                    {/* Dedicated 44px+ Strike-through (消去法) hit zone separated by divider */}
                     {(examMode || !submitted) && (
                       <button
                         type="button"
-                        onClick={() => toggleEliminate(choice.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleEliminate(choice.id);
+                        }}
                         aria-label={`選択肢 ${choice.id} を消去法で${isEliminated ? '戻す' : '取り消す'}`}
                         aria-pressed={isEliminated}
                         title={isEliminated ? '取り消し線を解除' : '消去法で取り消し線'}
-                        className={`pressable shrink-0 mt-2.5 mr-2.5 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${
+                        className={`pressable shrink-0 min-w-[44px] border-l border-[var(--border-subtle)] rounded-r-2xl flex items-center justify-center cursor-pointer ${
                           isEliminated
                             ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)]'
                             : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]'
                         }`}
                       >
-                        <Strikethrough className="w-3.5 h-3.5" />
+                        <Strikethrough className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -389,41 +433,9 @@ export function QuestionCard({
             </button>
           )}
 
-          {/* Editorial Result + Core Design Callout */}
+          {/* Editorial Core Design Callout */}
           {submitted && !examMode && (
-            <div className="mt-5 space-y-3.5 animate-reveal">
-              <div
-                className={`px-4 py-3 rounded-xl border flex items-center justify-between gap-2 ${
-                  isCorrect
-                    ? 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
-                    : 'bg-[var(--wrong-bg)] border-[var(--wrong-border)] text-[var(--wrong-ink)]'
-                }`}
-              >
-                <div className="flex items-center gap-2 font-bold text-sm">
-                  {isCorrect ? (
-                    <>
-                      <CheckCircle2 className="w-5 h-5 shrink-0" />
-                      <span>正解</span>
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-5 h-5 shrink-0" />
-                      <span>
-                        不正解（正解：
-                        {question.choices
-                          .filter((c) => c.isCorrect)
-                          .map((c) => c.id)
-                          .join(', ')}
-                        ）
-                      </span>
-                    </>
-                  )}
-                </div>
-                <span className="text-[11px] font-semibold opacity-85">
-                  {isCorrect ? '次の復習間隔へ' : '復習リストに追加'}
-                </span>
-              </div>
-
+            <div className="mt-4 space-y-3 animate-reveal">
               <div className="p-4 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-3">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--ink-primary)] mb-1.5">設計の核心</h3>
@@ -451,7 +463,7 @@ export function QuestionCard({
                       type="button"
                       onClick={() => setShowDiagram((v) => !v)}
                       aria-expanded={showDiagram}
-                      className="pressable w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--ink-primary)] flex items-center justify-between cursor-pointer"
+                      className="pressable w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--ink-primary)] flex items-center justify-between cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <LayoutGrid className="w-3.5 h-3.5 text-[var(--accent)]" />
@@ -472,26 +484,25 @@ export function QuestionCard({
                 )}
 
                 <div className="pt-1 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenLecture(question.relatedLectureId)}
-                    className="pressable w-full min-h-[48px] px-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[var(--shadow-accent)] cursor-pointer"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    <span>関連ミニ講義を読む（3分）</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
                   {onNext && (
                     <button
                       type="button"
                       onClick={onNext}
-                      className="pressable w-full min-h-[48px] px-4 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="pressable w-full min-h-[48px] px-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-[var(--shadow-accent)] cursor-pointer"
                     >
                       <span>{nextLabel}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenLecture(question.relatedLectureId)}
+                    className="pressable w-full min-h-[46px] px-4 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4 text-[var(--accent)]" />
+                    <span>関連ミニ講義を読む（3分）</span>
+                  </button>
                 </div>
               </div>
             </div>

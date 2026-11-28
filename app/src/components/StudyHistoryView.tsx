@@ -3,6 +3,7 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   ClipboardCheck,
   Flame,
   Layers,
@@ -54,6 +55,7 @@ export function StudyHistoryView({
   onOpenLecture,
 }: StudyHistoryViewProps) {
   const [typeFilter, setTypeFilter] = useState<'all' | ActivityType>('all');
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const examLog = useMemo(
     () => activityLog.filter((entry) => entry.exam === exam),
@@ -254,49 +256,59 @@ export function StudyHistoryView({
         </div>
       </section>
 
-      {/* 14-Day Activity Rhythm Bar Chart */}
+      {/* 14-Day Activity Rhythm Bar Chart (tappable bars for mobile inspection) */}
       <section className="studio-card rounded-2xl p-5 space-y-3.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-[var(--accent)]" />
             <span>直近14日間の学習リズム</span>
           </h2>
-          <span className="font-num text-[11px] text-[var(--ink-muted)]">
-            最大 {maxDailyCount} 件/日
+          <span className="font-num text-[11px] font-semibold text-[var(--ink-secondary)]">
+            {(() => {
+              const picked = last14Days.find((d) => d.key === selectedDayKey);
+              return picked
+                ? `${picked.key.slice(5).replace('-', '/')}：${picked.count} 件`
+                : `最大 ${maxDailyCount} 件/日`;
+            })()}
           </span>
         </div>
 
-        <div className="grid grid-cols-14 gap-1.5 items-end h-20 pt-2">
+        <div className="grid grid-cols-14 gap-1 items-end h-22 pt-2">
           {last14Days.map((day) => {
-            const pct = day.count === 0 ? 8 : Math.max(18, Math.round((day.count / maxDailyCount) * 100));
+            const pct =
+              day.count === 0 ? 10 : Math.max(20, Math.round((day.count / maxDailyCount) * 100));
+            const selected = selectedDayKey === day.key;
             return (
-              <div
+              <button
                 key={day.key}
-                className="flex flex-col items-center gap-1.5 h-full justify-end"
-                title={`${day.key}: ${day.count}件`}
+                type="button"
+                onClick={() => setSelectedDayKey((prev) => (prev === day.key ? null : day.key))}
+                aria-label={`${day.key} の学習件数 ${day.count}件`}
+                aria-pressed={selected}
+                className="flex flex-col items-center gap-1.5 h-full justify-end cursor-pointer"
               >
-                <div className="w-full flex-1 flex items-end">
+                <div className="w-full flex-1 flex items-end px-0.5">
                   <div
-                    className={`w-full rounded-full transition-all duration-300 ${
+                    className={`w-full rounded-full transition-all duration-200 ${
                       day.count === 0
                         ? 'bg-[var(--bg-subtle)]'
-                        : day.isToday
+                        : selected || day.isToday
                         ? 'bg-[var(--accent)]'
-                        : 'bg-[var(--accent)]/65'
+                        : 'bg-[var(--accent)]/60'
                     }`}
                     style={{ height: `${pct}%` }}
                   />
                 </div>
                 <span
                   className={`font-num text-[10px] leading-none ${
-                    day.isToday
+                    selected || day.isToday
                       ? 'font-bold text-[var(--accent-ink)]'
                       : 'text-[var(--ink-muted)]'
                   }`}
                 >
                   {day.label}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -312,7 +324,7 @@ export function StudyHistoryView({
                 key={opt.id}
                 type="button"
                 onClick={() => setTypeFilter(opt.id)}
-                className={`pressable shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+                className={`pressable shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
                   active
                     ? 'bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] border-transparent'
                     : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-subtle)]'
@@ -360,18 +372,8 @@ export function StudyHistoryView({
                       else if (entry.type === 'lecture') onOpenLecture(entry.itemId);
                     };
 
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        disabled={!canJump}
-                        onClick={handleClick}
-                        className={`w-full text-left p-3.5 space-y-1.5 transition-colors ${
-                          canJump
-                            ? 'hover:bg-[var(--bg-subtle)]/50 cursor-pointer'
-                            : 'cursor-default'
-                        }`}
-                      >
+                    const content = (
+                      <>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] min-w-0">
                             {renderTypeIcon(entry.type)}
@@ -385,7 +387,12 @@ export function StudyHistoryView({
                               </span>
                             )}
                           </div>
-                          {renderBadge(entry)}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {renderBadge(entry)}
+                            {canJump && (
+                              <ChevronRight className="w-4 h-4 text-[var(--ink-muted)]" />
+                            )}
+                          </div>
                         </div>
 
                         <p className="text-[13px] font-medium text-[var(--ink-primary)] line-clamp-2 leading-relaxed">
@@ -397,6 +404,25 @@ export function StudyHistoryView({
                             {entry.detail}
                           </p>
                         )}
+                      </>
+                    );
+
+                    if (!canJump) {
+                      return (
+                        <div key={entry.id} className="p-3.5 space-y-1.5">
+                          {content}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={handleClick}
+                        className="pressable w-full text-left p-3.5 space-y-1.5 hover:bg-[var(--bg-subtle)]/50 cursor-pointer"
+                      >
+                        {content}
                       </button>
                     );
                   })}

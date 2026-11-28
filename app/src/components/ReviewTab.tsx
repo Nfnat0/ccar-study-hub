@@ -6,6 +6,7 @@ import { getReviewIntervalLabel } from '../hooks/useStudyStore';
 import { QuestionCard } from './QuestionCard';
 
 interface ReviewTabProps {
+  isActive?: boolean;
   exam: ExamId;
   questions: Question[];
   progress: Record<string, QuestionProgress>;
@@ -20,6 +21,7 @@ interface ReviewTabProps {
 }
 
 export function ReviewTab({
+  isActive = true,
   exam,
   questions,
   progress,
@@ -89,6 +91,7 @@ export function ReviewTab({
         </div>
 
         <QuestionCard
+          isActive={isActive}
           question={current}
           domainName={domainMap[current.domain]}
           progress={progress[current.id]}
@@ -110,6 +113,8 @@ export function ReviewTab({
             } else {
               setActiveQueue(null);
             }
+            const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
           }}
           nextLabel={queueIndex < activeQueue.length - 1 ? '次の復習問題へ' : '復習を完了する'}
         />

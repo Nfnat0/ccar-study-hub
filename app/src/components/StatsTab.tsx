@@ -177,11 +177,20 @@ export function StatsTab({
   return (
     <div className="space-y-4">
       {/* Sub-View Switcher: Mastery vs Study History */}
-      <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+      <div
+        role="tablist"
+        aria-label="進捗表示切替"
+        className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+      >
         <button
           type="button"
-          onClick={() => setView('mastery')}
-          className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+          role="tab"
+          aria-selected={view === 'mastery'}
+          onClick={() => {
+            setView('mastery');
+            setConfirmReset(false);
+          }}
+          className={`pressable min-h-[42px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
             view === 'mastery'
               ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -192,8 +201,13 @@ export function StatsTab({
         </button>
         <button
           type="button"
-          onClick={() => setView('history')}
-          className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+          role="tab"
+          aria-selected={view === 'history'}
+          onClick={() => {
+            setView('history');
+            setConfirmReset(false);
+          }}
+          className={`pressable min-h-[42px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
             view === 'history'
               ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
               : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -424,32 +438,53 @@ export function StatsTab({
                   className="hidden"
                 />
 
-                {!confirmReset ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(true)}
-                    className="pressable min-h-[44px] px-2.5 rounded-xl border border-[var(--wrong-border)] bg-[var(--wrong-bg)] text-[var(--wrong-ink)] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>リセット</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReset();
-                      setConfirmReset(false);
-                      setStatusMessage('学習履歴をすべてリセットしました。');
-                    }}
-                    className="pressable min-h-[44px] px-2.5 rounded-xl bg-[var(--wrong)] text-white text-xs font-bold flex items-center justify-center cursor-pointer"
-                  >
-                    <span>確定削除</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset((v) => !v)}
+                  className="pressable min-h-[44px] px-2.5 rounded-xl border border-[var(--wrong-border)] bg-[var(--wrong-bg)] text-[var(--wrong-ink)] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>リセット</span>
+                </button>
               </div>
 
+              {confirmReset && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-xl bg-[var(--wrong-bg)] border border-[var(--wrong-border)] space-y-2.5 animate-reveal"
+                >
+                  <p className="text-xs font-bold text-[var(--wrong-ink)]">
+                    すべての解答履歴・一問一答習得・学習記録を削除しますか？この操作は取り消せません。
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className="pressable min-h-[44px] rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--ink-primary)] cursor-pointer"
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onReset();
+                        setConfirmReset(false);
+                        setStatusMessage('学習履歴をすべてリセットしました。');
+                      }}
+                      className="pressable min-h-[44px] rounded-full bg-[var(--wrong)] text-white text-xs font-bold cursor-pointer"
+                    >
+                      すべて削除する
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {statusMessage && (
-                <p className="text-xs font-medium text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3.5 py-2.5 rounded-xl animate-reveal">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs font-medium text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3.5 py-2.5 rounded-xl animate-reveal"
+                >
                   {statusMessage}
                 </p>
               )}

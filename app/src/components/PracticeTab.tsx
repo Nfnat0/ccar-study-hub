@@ -31,6 +31,7 @@ import { FlashcardDeck } from './FlashcardDeck';
 import { InlineCodeText } from './InlineCodeText';
 
 interface PracticeTabProps {
+  isActive?: boolean;
   exam: ExamId;
   questions: Question[];
   flashcards: Flashcard[];
@@ -78,6 +79,7 @@ function getTodayDateKey(): string {
 }
 
 export function PracticeTab({
+  isActive = true,
   exam,
   questions,
   flashcards,
@@ -133,7 +135,13 @@ export function PracticeTab({
   const [mockAnswers, setMockAnswers] = useState<Record<string, string[]>>({});
   const [mockFlaggedIds, setMockFlaggedIds] = useState<Record<string, boolean>>({});
   const [showMockNav, setShowMockNav] = useState(false);
+  const [confirmFinishMock, setConfirmFinishMock] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
+
+  const scrollTop = () => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
 
   const domainMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -207,9 +215,9 @@ export function PracticeTab({
     onClearJumpTarget();
   }, [jumpTarget, questions, onClearJumpTarget]);
 
-  // Countdown timer for mock exam
+  // Countdown timer for mock exam (auto-pauses while user temporarily views another tab)
   useEffect(() => {
-    if (mockState !== 'running') return;
+    if (mockState !== 'running' || !isActive || mode !== 'mock') return;
     if (secondsLeft <= 0) {
       finishMockExam();
       return;
@@ -219,7 +227,7 @@ export function PracticeTab({
     }, 1000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mockState, secondsLeft]);
+  }, [mockState, secondsLeft, isActive, mode]);
 
   const filteredQuestions = useMemo(() => {
     return questions.filter((q) => {
@@ -313,7 +321,20 @@ export function PracticeTab({
       scaledScore >= meta.passingScore
     );
     setShowMockNav(false);
+    setConfirmFinishMock(false);
     setMockState('finished');
+    scrollTop();
+  };
+
+  const requestFinishMock = () => {
+    const answeredCount = Object.keys(mockAnswers).filter(
+      (k) => (mockAnswers[k]?.length ?? 0) > 0
+    ).length;
+    if (answeredCount < mockQuestions.length && !confirmFinishMock) {
+      setConfirmFinishMock(true);
+      return;
+    }
+    finishMockExam();
   };
 
   const cycleDailyGoal = () => {
@@ -351,124 +372,142 @@ export function PracticeTab({
 
   const goalPct = Math.min(100, Math.round((todayCount / dailyGoal) * 100));
   const goalReached = todayCount >= dailyGoal;
+  const isFocusSession = (mode === 'mock' && mockState === 'running') || quickMixQueue !== null;
 
   return (
-    <div className="space-y-4">
-      {/* Compact Daily Goal & 5-Minute Mix Strip */}
-      <div className="studio-card rounded-2xl px-4 py-3 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={cycleDailyGoal}
-            title="タップで1日の目標件数を変更（5 / 10 / 20 / 30）"
-            className="pressable flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
-          >
-            <Target
-              className={`w-4 h-4 ${goalReached ? 'text-[var(--correct)]' : 'text-[var(--accent)]'}`}
-            />
-            <span>今日の目標</span>
-            <span className="font-num font-bold px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-              {todayCount} / {dailyGoal}件
-            </span>
-          </button>
-
-          {questions.length > 0 && (
+    <div className="space-y-3.5">
+      {/* Compact Daily Goal & 5-Minute Mix Strip (hidden in focus mode to maximize viewport) */}
+      {!isFocusSession && (
+        <div className="studio-card rounded-2xl px-3.5 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={startQuickMix}
-              className="pressable min-h-[34px] px-3 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-ink)] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              onClick={cycleDailyGoal}
+              aria-label={`今日の目標 ${todayCount}/${dailyGoal}件（タップして目標数を変更）`}
+              className="pressable min-h-[40px] flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>5分ミックス</span>
+              <Target
+                className={`w-4 h-4 shrink-0 ${
+                  goalReached ? 'text-[var(--correct)]' : 'text-[var(--accent)]'
+                }`}
+              />
+              <span>今日の目標</span>
+              <span className="font-num font-bold px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-primary)]">
+                {todayCount} / {dailyGoal}件 ▾
+              </span>
+            </button>
+
+            {questions.length > 0 && (
+              <button
+                type="button"
+                onClick={startQuickMix}
+                className="pressable min-h-[40px] px-3.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-ink)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>5分ミックス</span>
+              </button>
+            )}
+          </div>
+
+          <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300 ease-out"
+              style={{
+                width: `${goalPct}%`,
+                backgroundColor: goalReached ? 'var(--correct)' : 'var(--accent)',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 3-Way Mode Switcher + Filter Trigger Row (hidden in focus mode) */}
+      {!isFocusSession && (
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="演習モード切替"
+            className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'drill'}
+              onClick={() => {
+                setMode('drill');
+                setQuickMixQueue(null);
+              }}
+              className={`pressable min-h-[42px] rounded-full text-xs font-bold cursor-pointer ${
+                mode === 'drill'
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              4択演習
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'flashcards'}
+              onClick={() => {
+                setMode('flashcards');
+                setQuickMixQueue(null);
+              }}
+              className={`pressable min-h-[42px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                mode === 'flashcards'
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>一問一答</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'mock'}
+              onClick={() => {
+                setMode('mock');
+                setQuickMixQueue(null);
+              }}
+              className={`pressable min-h-[42px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                mode === 'mock'
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Timer className="w-3.5 h-3.5" />
+              <span>模試</span>
+            </button>
+          </div>
+
+          {mode === 'drill' && (
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              aria-label="絞り込みフィルタ"
+              className={`pressable min-h-[50px] px-3.5 rounded-full border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+                showFilters || activeFilterCount > 0
+                  ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              {activeFilterCount > 0 && (
+                <span className="font-num w-5 h-5 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
           )}
         </div>
-
-        <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-300 ease-out"
-            style={{
-              width: `${goalPct}%`,
-              backgroundColor: goalReached ? 'var(--correct)' : 'var(--accent)',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* 3-Way Mode Switcher + Filter Trigger Row */}
-      <div className="flex items-center gap-2">
-        <div className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('drill');
-              setQuickMixQueue(null);
-            }}
-            className={`pressable min-h-[40px] rounded-full text-xs font-bold cursor-pointer ${
-              mode === 'drill'
-                ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            4択演習
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('flashcards');
-              setQuickMixQueue(null);
-            }}
-            className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
-              mode === 'flashcards'
-                ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>一問一答</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('mock');
-              setQuickMixQueue(null);
-            }}
-            className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
-              mode === 'mock'
-                ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            <Timer className="w-3.5 h-3.5" />
-            <span>模試</span>
-          </button>
-        </div>
-
-        {mode === 'drill' && !quickMixQueue && (
-          <button
-            type="button"
-            onClick={() => setShowFilters((v) => !v)}
-            aria-expanded={showFilters}
-            aria-label="絞り込みフィルタ"
-            className={`pressable min-h-[48px] px-3 rounded-full border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-              showFilters || activeFilterCount > 0
-                ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
-                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            {activeFilterCount > 0 && (
-              <span className="font-num w-5 h-5 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-        )}
-      </div>
+      )}
 
       {/* FLASHCARD MODE */}
       {mode === 'flashcards' && (
         <FlashcardDeck
+          isActive={isActive && mode === 'flashcards'}
           exam={exam}
           flashcards={flashcards}
           flashcardProgress={flashcardProgress}
@@ -498,6 +537,7 @@ export function PracticeTab({
           </div>
 
           <QuestionCard
+            isActive={isActive && mode === 'drill'}
             question={quickMixQueue[quickMixIndex]}
             domainName={domainMap[quickMixQueue[quickMixIndex].domain]}
             progress={progress[quickMixQueue[quickMixIndex].id]}
@@ -519,6 +559,7 @@ export function PracticeTab({
               } else {
                 setQuickMixQueue(null);
               }
+              scrollTop();
             }}
             nextLabel={
               quickMixIndex < quickMixQueue.length - 1 ? '次のミックス問題へ' : '5分ミックスを完了する'
@@ -642,6 +683,7 @@ export function PracticeTab({
           {currentDrillQuestion ? (
             <>
               <QuestionCard
+                isActive={isActive && mode === 'drill'}
                 question={currentDrillQuestion}
                 domainName={domainMap[currentDrillQuestion.domain]}
                 progress={progress[currentDrillQuestion.id]}
@@ -659,8 +701,14 @@ export function PracticeTab({
                 onOpenLecture={onOpenLecture}
                 onNext={
                   safeDrillIndex < filteredQuestions.length - 1
-                    ? () => setDrillIndex(safeDrillIndex + 1)
-                    : () => setDrillIndex(0)
+                    ? () => {
+                        setDrillIndex(safeDrillIndex + 1);
+                        scrollTop();
+                      }
+                    : () => {
+                        setDrillIndex(0);
+                        scrollTop();
+                      }
                 }
                 nextLabel={
                   safeDrillIndex < filteredQuestions.length - 1 ? '次の問題へ' : '最初の問題に戻る'
@@ -672,7 +720,10 @@ export function PracticeTab({
                 <button
                   type="button"
                   disabled={safeDrillIndex === 0}
-                  onClick={() => setDrillIndex((i) => Math.max(0, i - 1))}
+                  onClick={() => {
+                    setDrillIndex((i) => Math.max(0, i - 1));
+                    scrollTop();
+                  }}
                   className="pressable min-h-[44px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-secondary)] flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -684,9 +735,10 @@ export function PracticeTab({
                 <button
                   type="button"
                   disabled={safeDrillIndex >= filteredQuestions.length - 1}
-                  onClick={() =>
-                    setDrillIndex((i) => Math.min(filteredQuestions.length - 1, i + 1))
-                  }
+                  onClick={() => {
+                    setDrillIndex((i) => Math.min(filteredQuestions.length - 1, i + 1));
+                    scrollTop();
+                  }}
                   className="pressable min-h-[44px] px-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-secondary)] flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   <span>次の問題</span>
@@ -796,7 +848,7 @@ export function PracticeTab({
       {mode === 'mock' && mockState === 'running' && mockQuestions[mockIndex] && (
         <div className="space-y-3.5">
           {/* Timer + Navigator Toggle Bar */}
-          <div className="studio-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+          <div className="studio-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div
               className={`font-num font-bold text-sm flex items-center gap-1.5 ${
                 secondsLeft < 300 ? 'text-[var(--wrong)]' : 'text-[var(--accent-ink)]'
@@ -808,9 +860,12 @@ export function PracticeTab({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowMockNav((v) => !v)}
+                onClick={() => {
+                  setShowMockNav((v) => !v);
+                  setConfirmFinishMock(false);
+                }}
                 aria-expanded={showMockNav}
-                className={`pressable min-h-[34px] px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                className={`pressable min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                   showMockNav
                     ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
                     : 'bg-[var(--bg-subtle)]/70 border-[var(--border-subtle)] text-[var(--ink-primary)]'
@@ -824,13 +879,44 @@ export function PracticeTab({
               </button>
               <button
                 type="button"
-                onClick={finishMockExam}
-                className="pressable px-3.5 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold cursor-pointer"
+                onClick={requestFinishMock}
+                className="pressable min-h-[40px] px-4 rounded-full bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold cursor-pointer"
               >
                 採点
               </button>
             </div>
           </div>
+
+          {/* Safe Finish Confirmation when unanswered questions remain */}
+          {confirmFinishMock && (
+            <div
+              role="alert"
+              className="studio-card rounded-2xl p-4 border-[var(--flag-border)] bg-[var(--flag-bg)] space-y-3 animate-reveal"
+            >
+              <p className="text-xs font-bold text-[var(--flag-ink)]">
+                未回答の問題が{' '}
+                {mockQuestions.length -
+                  Object.keys(mockAnswers).filter((k) => (mockAnswers[k]?.length ?? 0) > 0).length}{' '}
+                問あります。このまま採点して終了しますか？
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmFinishMock(false)}
+                  className="pressable min-h-[44px] rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--ink-primary)] cursor-pointer"
+                >
+                  模試に戻る
+                </button>
+                <button
+                  type="button"
+                  onClick={finishMockExam}
+                  className="pressable min-h-[44px] rounded-full bg-[var(--accent)] text-white text-xs font-bold cursor-pointer"
+                >
+                  このまま採点する
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Question Navigator Grid */}
           {showMockNav && (
@@ -881,6 +967,7 @@ export function PracticeTab({
           )}
 
           <QuestionCard
+            isActive={isActive && mode === 'mock'}
             question={mockQuestions[mockIndex]}
             domainName={domainMap[mockQuestions[mockIndex].domain]}
             indexLabel={`Q${mockIndex + 1} / ${mockQuestions.length}`}
@@ -906,7 +993,10 @@ export function PracticeTab({
             <button
               type="button"
               disabled={mockIndex === 0}
-              onClick={() => setMockIndex((i) => Math.max(0, i - 1))}
+              onClick={() => {
+                setMockIndex((i) => Math.max(0, i - 1));
+                scrollTop();
+              }}
               className="pressable min-h-[48px] px-5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--ink-primary)] disabled:opacity-40 cursor-pointer"
             >
               前の問題
@@ -914,7 +1004,10 @@ export function PracticeTab({
             {mockIndex < mockQuestions.length - 1 ? (
               <button
                 type="button"
-                onClick={() => setMockIndex((i) => i + 1)}
+                onClick={() => {
+                  setMockIndex((i) => i + 1);
+                  scrollTop();
+                }}
                 className="pressable min-h-[48px] px-6 rounded-full bg-[var(--accent)] text-white text-xs font-bold shadow-[var(--shadow-accent)] cursor-pointer"
               >
                 次の問題へ
@@ -922,7 +1015,7 @@ export function PracticeTab({
             ) : (
               <button
                 type="button"
-                onClick={finishMockExam}
+                onClick={requestFinishMock}
                 className="pressable min-h-[48px] px-6 rounded-full bg-[var(--correct)] text-white text-xs font-bold cursor-pointer"
               >
                 全問完了・採点する

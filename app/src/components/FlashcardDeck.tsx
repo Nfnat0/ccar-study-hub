@@ -13,6 +13,7 @@ import { EXAM_META } from '../data/examMeta';
 import { InlineCodeText } from './InlineCodeText';
 
 interface FlashcardDeckProps {
+  isActive?: boolean;
   exam: ExamId;
   flashcards: Flashcard[];
   flashcardProgress: Record<string, FlashcardProgress>;
@@ -23,6 +24,7 @@ interface FlashcardDeckProps {
 }
 
 export function FlashcardDeck({
+  isActive = true,
   exam,
   flashcards,
   flashcardProgress,
@@ -91,9 +93,17 @@ export function FlashcardDeck({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flashcards, domainFilter, unmasteredOnly, shuffleSeed]);
 
-  const totalMastered = useMemo(
-    () => flashcards.filter((c) => flashcardProgress[c.id]?.known).length,
-    [flashcards, flashcardProgress]
+  const scopedCards = useMemo(
+    () =>
+      domainFilter === 'ALL'
+        ? flashcards
+        : flashcards.filter((c) => c.domain === domainFilter),
+    [flashcards, domainFilter]
+  );
+
+  const scopedMastered = useMemo(
+    () => scopedCards.filter((c) => flashcardProgress[c.id]?.known).length,
+    [scopedCards, flashcardProgress]
   );
 
   const safeIndex = deck.length === 0 ? 0 : Math.min(index, deck.length - 1);
@@ -123,10 +133,13 @@ export function FlashcardDeck({
     } else {
       setSessionDone(true);
     }
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   };
 
   // PC Keyboard shortcuts: Space/Enter to flip, 1/Left for Again, 2/Right for Known
   useEffect(() => {
+    if (!isActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (
@@ -153,7 +166,7 @@ export function FlashcardDeck({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flipped, sessionDone, current, safeIndex, deck.length]);
+  }, [isActive, flipped, sessionDone, current, safeIndex, deck.length]);
 
   if (flashcards.length === 0) {
     return (
@@ -180,7 +193,7 @@ export function FlashcardDeck({
               setDomainFilter('ALL');
               resetSession(false);
             }}
-            className={`pressable shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+            className={`pressable shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
               domainFilter === 'ALL'
                 ? 'bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] border-transparent'
                 : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-subtle)]'
@@ -198,7 +211,7 @@ export function FlashcardDeck({
                   setDomainFilter(d.code);
                   resetSession(false);
                 }}
-                className={`pressable font-num shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+                className={`pressable font-num shrink-0 min-h-[40px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
                   active
                     ? 'bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] border-transparent'
                     : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-subtle)]'
@@ -210,7 +223,7 @@ export function FlashcardDeck({
           })}
         </div>
 
-        {/* Utility Row: Unmastered Toggle + Shuffle + Mastery Counter */}
+        {/* Utility Row: Unmastered Toggle + Shuffle + Scoped Mastery Counter */}
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <button
@@ -220,7 +233,7 @@ export function FlashcardDeck({
                 resetSession(false);
               }}
               aria-pressed={unmasteredOnly}
-              className={`pressable min-h-[34px] px-3 rounded-full border font-semibold cursor-pointer ${
+              className={`pressable min-h-[40px] px-3 rounded-full border font-semibold cursor-pointer ${
                 unmasteredOnly
                   ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)]'
@@ -231,7 +244,7 @@ export function FlashcardDeck({
             <button
               type="button"
               onClick={() => resetSession(true)}
-              className="pressable min-h-[34px] px-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="pressable min-h-[40px] px-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>シャッフル</span>
@@ -239,8 +252,9 @@ export function FlashcardDeck({
           </div>
 
           <span className="font-num text-[11px] font-semibold text-[var(--ink-secondary)]">
-            習得 <strong className="text-[var(--correct)]">{totalMastered}</strong> /{' '}
-            {flashcards.length}
+            {domainFilter === 'ALL' ? '習得' : `${domainFilter} 習得`}{' '}
+            <strong className="text-[var(--correct)]">{scopedMastered}</strong> /{' '}
+            {scopedCards.length}
           </span>
         </div>
       </div>
@@ -323,25 +337,17 @@ export function FlashcardDeck({
               </div>
             </div>
 
-            {/* Interactive Flashcard Surface */}
+            {/* Interactive Flashcard Surface — compact when flipped so rating buttons stay in thumb reach */}
             <article
               onClick={() => {
                 if (!flipped) setFlipped(true);
               }}
-              role={!flipped ? 'button' : undefined}
-              tabIndex={!flipped ? 0 : undefined}
-              onKeyDown={(e) => {
-                if (!flipped && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault();
-                  setFlipped(true);
-                }
-              }}
-              className={`studio-card rounded-2xl p-5 min-h-[260px] flex flex-col justify-between gap-5 ${
-                !flipped ? 'cursor-pointer pressable' : ''
+              className={`studio-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 ${
+                !flipped ? 'min-h-[220px] cursor-pointer pressable' : ''
               }`}
             >
               {/* Front (Question) */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-2.5 py-0.5 rounded-full">
                     Q. 一問一答
@@ -354,35 +360,35 @@ export function FlashcardDeck({
                   )}
                 </div>
 
-                <h2 className="text-[17px] leading-[1.7] font-semibold text-[var(--ink-primary)]">
+                <h2 className="text-[16px] leading-[1.65] font-semibold text-[var(--ink-primary)]">
                   <InlineCodeText text={current.front} />
                 </h2>
               </div>
 
               {/* Back (Answer Reveal) */}
               {!flipped ? (
-                <div className="pt-4 border-t border-dashed border-[var(--border-subtle)] flex items-center justify-center gap-2 text-xs font-semibold text-[var(--ink-muted)]">
+                <div className="pt-3 border-t border-dashed border-[var(--border-subtle)] flex items-center justify-center gap-2 text-xs font-semibold text-[var(--ink-muted)]">
                   <Eye className="w-4 h-4" />
                   <span>カードをタップして答えを表示</span>
                 </div>
               ) : (
-                <div className="space-y-3.5 pt-4 border-t border-[var(--border-subtle)] animate-reveal">
-                  <div className="p-4 rounded-xl bg-[var(--correct-bg)] border border-[var(--correct-border)] space-y-1">
+                <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)] animate-reveal">
+                  <div className="p-3 rounded-xl bg-[var(--correct-bg)] border border-[var(--correct-border)] space-y-1">
                     <p className="text-[11px] font-bold text-[var(--correct-ink)]">A. 解答</p>
-                    <p className="text-[14.5px] leading-[1.7] font-semibold text-[var(--ink-primary)]">
+                    <p className="text-[14px] leading-[1.62] font-semibold text-[var(--ink-primary)]">
                       <InlineCodeText text={current.back} />
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-1">
+                  <div className="p-3 rounded-xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-1">
                     <p className="text-[11px] font-bold text-[var(--ink-secondary)]">試験の急所</p>
-                    <p className="text-[13px] leading-[1.68] text-[var(--ink-secondary)]">
+                    <p className="text-[12.5px] leading-[1.6] text-[var(--ink-secondary)]">
                       <InlineCodeText text={current.keyPoint} />
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                    <div className="flex flex-wrap gap-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex flex-wrap gap-1">
                       {current.tags.map((tag) => (
                         <span
                           key={tag}
@@ -398,7 +404,7 @@ export function FlashcardDeck({
                         e.stopPropagation();
                         onOpenLecture(current.relatedLectureId);
                       }}
-                      className="text-xs font-bold text-[var(--accent-ink)] inline-flex items-center gap-1 cursor-pointer"
+                      className="pressable min-h-[40px] px-3 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-ink)] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>関連講義</span>

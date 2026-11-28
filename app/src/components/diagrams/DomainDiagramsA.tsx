@@ -86,7 +86,7 @@ export function D1AgentLoopAndHooks() {
       <div className="rounded-xl bg-[var(--bg-ground)]/70 border border-[var(--border-subtle)] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[var(--accent)]" />
+            <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" />
             ② フックによる決定論的ゲート（確率論に頼らない）
           </span>
           <span className="font-num text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)] shrink-0 whitespace-nowrap">

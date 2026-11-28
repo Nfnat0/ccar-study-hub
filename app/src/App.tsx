@@ -90,11 +90,16 @@ export default function App() {
     }).length;
   }, [questions, progress]);
 
+  const scrollToTop = () => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   const handleOpenLectureFromQuestion = (lectureId: string) => {
     setLectureReturnTab(activeTab);
     setSelectedLectureId(lectureId);
     setActiveTab('lectures');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   const handleExamChange = (nextExam: ExamId) => {
@@ -102,24 +107,25 @@ export default function App() {
     setSelectedLectureId(null);
     setLectureReturnTab(null);
     setJumpTarget(null);
+    scrollToTop();
   };
 
   const handleJumpToTask = (domain: string, taskStatement: string) => {
     setJumpTarget({ type: 'task', domain, taskStatement, nonce: Date.now() });
     setActiveTab('practice');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   const handleJumpToQuestion = (questionId: string) => {
     setJumpTarget({ type: 'question', questionId, nonce: Date.now() });
     setActiveTab('practice');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   const handleJumpToFlashcard = (cardId: string) => {
     setJumpTarget({ type: 'flashcard', cardId, nonce: Date.now() });
     setActiveTab('practice');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
 
   const tabs: Array<{
@@ -138,15 +144,15 @@ export default function App() {
     <div className="min-h-dvh bg-[var(--bg-ground)] text-[var(--ink-primary)] flex flex-col">
       {/* Slim Editorial Header */}
       <header className="sticky top-0 z-20 bg-[var(--bg-ground)]/85 backdrop-blur-md border-b border-[var(--border-subtle)]/70">
-        <div className="max-w-lg mx-auto px-4 h-15 flex items-center justify-between gap-2.5">
+        <div className="max-w-lg mx-auto px-3.5 h-15 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <BrandEmblem />
-            <h1 className="font-editorial text-[17px] font-semibold tracking-tight text-[var(--ink-primary)] truncate">
+            <h1 className="font-editorial text-[15.5px] sm:text-[17px] font-semibold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
               CCAR Study Hub
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <div
               role="tablist"
               aria-label="試験切替"
@@ -161,7 +167,7 @@ export default function App() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => handleExamChange(id)}
-                    className={`pressable font-num px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                    className={`pressable font-num min-h-[36px] px-2.5 rounded-full text-[11px] font-bold cursor-pointer ${
                       active
                         ? 'bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-xs'
                         : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -178,7 +184,7 @@ export default function App() {
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'ライトモードに切替' : 'ダークモードに切替'}
               title={theme === 'dark' ? 'ライトモードに切替' : 'ダークモードに切替'}
-              className="pressable w-9 h-9 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-primary)] flex items-center justify-center hover:border-[var(--border-strong)] cursor-pointer"
+              className="pressable w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-primary)] flex items-center justify-center hover:border-[var(--border-strong)] cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[var(--flag)]" />
@@ -190,10 +196,11 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-32">
-        {activeTab === 'practice' && (
+      {/* Main Content — keep Practice & Review mounted so returning from a lecture preserves active state */}
+      <main className="flex-1 max-w-lg w-full mx-auto px-4 pt-3 pb-32">
+        <div className={activeTab === 'practice' ? '' : 'hidden'}>
           <PracticeTab
+            isActive={activeTab === 'practice'}
             exam={exam}
             questions={questions}
             flashcards={flashcards}
@@ -210,10 +217,11 @@ export default function App() {
             onToggleFlag={toggleFlag}
             onOpenLecture={handleOpenLectureFromQuestion}
           />
-        )}
+        </div>
 
-        {activeTab === 'review' && (
+        <div className={activeTab === 'review' ? '' : 'hidden'}>
           <ReviewTab
+            isActive={activeTab === 'review'}
             exam={exam}
             questions={questions}
             progress={progress}
@@ -221,7 +229,7 @@ export default function App() {
             onToggleFlag={toggleFlag}
             onOpenLecture={handleOpenLectureFromQuestion}
           />
-        )}
+        </div>
 
         {activeTab === 'lectures' && (
           <LecturesTab
@@ -238,12 +246,14 @@ export default function App() {
             onSelectLecture={(id) => {
               setSelectedLectureId(id);
               if (id === null) setLectureReturnTab(null);
+              scrollToTop();
             }}
             onReturnToCaller={() => {
               if (lectureReturnTab) {
                 setActiveTab(lectureReturnTab);
                 setLectureReturnTab(null);
                 setSelectedLectureId(null);
+                scrollToTop();
               }
             }}
             onToggleRead={(id) => {
@@ -287,11 +297,13 @@ export default function App() {
               <button
                 key={tab.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setActiveTab(tab.id);
                   if (tab.id !== 'lectures') {
                     setLectureReturnTab(null);
                   }
+                  scrollToTop();
                 }}
                 className={`pressable relative min-h-[50px] rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold cursor-pointer ${
                   active

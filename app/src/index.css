@@ -13,7 +13,7 @@
 
   --ink-primary: #181614;
   --ink-secondary: #5C554C;
-  --ink-muted: #827A70;
+  --ink-muted: #6E665C;
 
   --accent: #C85A32;
   --accent-hover: #AE4823;
@@ -57,7 +57,7 @@ html[data-theme="dark"] {
 
   --ink-primary: #F3EDE2;
   --ink-secondary: #A9A094;
-  --ink-muted: #7C746A;
+  --ink-muted: #9A9186;
 
   --accent: #E07248;
   --accent-hover: #EB855D;
@@ -325,6 +325,7 @@ html[data-theme="dark"] .mastery-halo {
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--border-subtle);
   vertical-align: top;
+  min-width: 112px;
 }
 
 @media (prefers-reduced-motion: reduce) {

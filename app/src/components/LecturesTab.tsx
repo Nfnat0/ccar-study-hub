@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { ArrowLeft, BookOpen, CheckCircle2, Circle } from 'lucide-react';
 import type { Lecture } from '../types';
 import { LectureDiagram } from './LectureDiagram';
+import { InlineCodeText } from './InlineCodeText';
 
 interface LecturesTabProps {
   lectures: Lecture[];
@@ -43,7 +44,7 @@ export function LecturesTab({
                 onSelectLecture(null);
               }
             }}
-            className="pressable min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer"
+            className="pressable min-h-[44px] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{returnLabel ?? '講義一覧に戻る'}</span>
@@ -52,7 +53,7 @@ export function LecturesTab({
           <button
             type="button"
             onClick={() => onToggleRead(activeLecture.id)}
-            className={`pressable min-h-[36px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`pressable min-h-[44px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               isRead
                 ? 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
                 : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)]'
@@ -96,7 +97,7 @@ export function LecturesTab({
             </ReactMarkdown>
           </div>
 
-          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)]">
+          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
             <button
               type="button"
               onClick={() => onToggleRead(activeLecture.id)}
@@ -108,6 +109,21 @@ export function LecturesTab({
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{isRead ? '読了済み（タップして解除）' : 'この講義を読了にする'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (returnLabel && onReturnToCaller) {
+                  onReturnToCaller();
+                } else {
+                  onSelectLecture(null);
+                }
+              }}
+              className="pressable w-full min-h-[46px] rounded-full bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] text-xs font-bold text-[var(--ink-primary)] flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{returnLabel ?? '講義一覧に戻る'}</span>
             </button>
           </div>
         </article>
@@ -158,7 +174,7 @@ export function LecturesTab({
                 </h3>
                 {lecture.summary && (
                   <p className="text-xs text-[var(--ink-secondary)] mt-1 line-clamp-2 leading-relaxed">
-                    {lecture.summary}
+                    <InlineCodeText text={lecture.summary} />
                   </p>
                 )}
               </div>
