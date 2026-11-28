@@ -1,0 +1,23 @@
+# Local reference PDFs (copyright / non-redistribution)
+docs/references/
+
+# Dependencies
+node_modules/
+app/node_modules/
+
+# Build outputs
+dist/
+app/dist/
+app/dev-dist/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs & Env
+*.log
+npm-debug.log*
+.env
+.env.local
+.env.*.local

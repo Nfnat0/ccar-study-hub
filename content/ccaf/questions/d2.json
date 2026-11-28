@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ccaf-d2-001",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.2",
+    "scenario": "カスタマーサポート解決エージェント",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "カスタム MCP ツール process_refund が失敗した際、現在はどの失敗理由でも画一的に {\"error\": \"Operation failed\"} を返しています。その結果、返品期限切れ（ビジネスルール違反）でもエージェントが無駄な再試行を繰り返し、逆に一時的なタイムアウトでは即座に諦めてしまいます。MCP ツールのエラーレスポンス設計として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "MCP の isError フラグとともに、errorCategory（transient / validation / business / permission）、isRetryable のブール値、および人間が読める説明を含む構造化エラーメタデータを返します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】isError フラグと構造化メタデータにより、エージェントは一時的障害の再試行と、ビジネスルール違反（isRetryable: false）の顧客説明を的確に使い分けられます。"
+      },
+      {
+        "id": "B",
+        "text": "すべてのツール失敗時に HTTP 500 相当の例外をスローしてエージェントプロセスを中断させ、外側のジョブキューで一律3回リトライします。",
+        "isCorrect": false,
+        "failureMechanism": "ビジネスルール違反や検証エラーまで一律再試行してしまい、顧客に理由を説明する対話的回復ができなくなります。"
+      },
+      {
+        "id": "C",
+        "text": "失敗時にも isError は false のままにし、レスポンスのテキスト欄にスタックトレース全文をそのまま出力してモデルに原因を推測させます。",
+        "isCorrect": false,
+        "failureMechanism": "isError フラグを使わないと失敗の検知が不安定になり、冗長なスタックトレースはコンテキストを浪費し内部実装の漏洩リスクも生みます。"
+      },
+      {
+        "id": "D",
+        "text": "一致する注文が見つからなかった場合もタイムアウトした場合も、同じ空配列 [] を成功レスポンスとして返します。",
+        "isCorrect": false,
+        "failureMechanism": "アクセス障害（再試行判断が必要）と有効な空結果（正常な照会結果）の区別がつかなくなり、誤案内や回復不能につながります。"
+      }
+    ],
+    "explanation": "MCP ツールのエラー設計では `isError` フラグに加え、`errorCategory`・`isRetryable`・人間が読める説明を構造化して返すことで、一時障害の再試行とビジネスルール違反の明確な伝達を両立させます。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["mcp", "is-error", "structured-error", "retryable"]
+  },
+  {
+    "id": "ccaf-d2-002",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.4",
+    "scenario": "Claudeによる開発者の生産性向上",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "開発者向けエージェントに Jira イシュー管理と社内レガシーシステムのデータベーススキーマ参照を統合したいと考えています。チーム全員が安全に認証情報を管理しつつ共有でき、さらにエージェントがテーブル一覧を調べるためだけに何度も探索的なツール呼び出しを行わないようにするための最適な構成はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "Jira には既存のコミュニティ MCP サーバーを採用してプロジェクトスコープの .mcp.json に環境変数展開（例：${JIRA_TOKEN}）で設定し、社内スキーマなどのコンテンツカタログは MCP リソースとして公開します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】標準統合には既存コミュニティサーバーを選び、.mcp.json＋環境変数展開でシークレットをコミットせずに共有し、カタログ情報を MCP リソースで公開することで探索的ツール呼び出しを削減できます。"
+      },
+      {
+        "id": "B",
+        "text": "Jira と社内スキーマの両方をカスタム MCP サーバーとしてゼロから実装し、API トークンを直接記述した設定ファイルを ~/.claude.json として各開発者にチャットで配布します。",
+        "isCorrect": false,
+        "failureMechanism": "標準的な Jira 統合の車輪の再発明であるうえ、~/.claude.json は個人用スコープであり、トークンの平文配布はセキュリティ上も運用上も破綻します。"
+      },
+      {
+        "id": "C",
+        "text": "プロジェクトルートの .mcp.json に実際の API トークンを直書きし、スキーマ確認用の list_all_tables ツールを毎回最初に呼ぶようシステムプロンプトへ記載します。",
+        "isCorrect": false,
+        "failureMechanism": "シークレットを Git へコミットする重大なセキュリティ問題があり、さらにリソースで公開すべきカタログをツール呼び出しに依存させることで無駄なターン消費が増えます。"
+      },
+      {
+        "id": "D",
+        "text": "個人用の試験サーバーも含めすべてを .mcp.json に登録し、エージェントは一度に1つの MCP サーバーしか接続できないため切り替えスクリプトを用意します。",
+        "isCorrect": false,
+        "failureMechanism": "設定されたすべての MCP サーバーのツールは接続時に同時に検出・利用可能であり、個人用サーバーは ~/.claude.json に分離すべきです。"
+      }
+    ],
+    "explanation": "共有 MCP サーバーは `.mcp.json`（認証情報は `${ENV_VAR}` 展開）、個人用・試験用は `~/.claude.json` に配置します。標準統合は既存コミュニティサーバーを優先し、スキーマ等のカタログは MCP リソースとして公開します。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["mcp-json", "mcp-resources", "env-expansion", "developer-productivity"]
+  },
+  {
+    "id": "ccaf-d2-003",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.5",
+    "scenario": "Claudeによる開発者の生産性向上",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "使い慣れない大規模コードベースで特定の関数 calculateTax の呼び出し箇所をすべて追跡し、対象ファイルを安全に修正するエージェントワークフローを設計しています。ファイル内に同一の定型コードが複数箇所出現したため Edit ツールが失敗した場合を含め、組み込みツールの使い分けとして最も適切なものはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "コード内容の検索には Grep、命名パターンによるファイル一覧取得には Glob を使い、まずは Grep でエントリーポイントを見つけて Read で import をたどります。Edit が一意なテキスト一致に失敗した場合は、Read で全体を読み込んでから Write で上書きするフォールバックを使います。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】Grep（内容検索）・Glob（パス検索）の使い分け、段階的なコードベース理解、および Edit の一意性失敗に対する Read + Write フォールバックのすべてが公式ベストプラクティスに合致しています。"
+      },
+      {
+        "id": "B",
+        "text": "最初に Read ツールでリポジトリ内の全ファイルを一括読み込みしてコンテキストに載せ、Edit が失敗した場合は Bash で sed コマンドによる一括置換を行います。",
+        "isCorrect": false,
+        "failureMechanism": "全ファイル読み込みは即座にコンテキストウィンドウを枯渇させ、sed による一括置換は意図しない箇所まで破壊するリスクが高いです。"
+      },
+      {
+        "id": "C",
+        "text": "関数呼び出しの検索には Glob を使い、ファイルの拡張子検索には Grep を使います。Edit が失敗した場合は同じ引数で最大 5 回再試行します。",
+        "isCorrect": false,
+        "failureMechanism": "Glob（ファイルパス検索）と Grep（ファイル内容検索）の役割が逆であり、一意でないテキストに対する Edit の単純再試行は何度試しても失敗します。"
+      },
+      {
+        "id": "D",
+        "text": "ラッパーモジュール経由で再エクスポートされた関数も単一の Grep 検索で元の関数名だけを検索すれば十分であり、エクスポート名の確認は不要です。",
+        "isCorrect": false,
+        "failureMechanism": "ラッパーモジュールをまたぐ場合、別名でエクスポートされている使用箇所を見逃すため、先にエクスポート名を特定してからそれぞれ検索する必要があります。"
+      }
+    ],
+    "explanation": "組み込みツールは内容検索に `Grep`、パス検索に `Glob`、対象を絞った変更に `Edit` を使います。一意なアンカーが取れず `Edit` が失敗した場合は `Read` + `Write` にフォールバックするのが確実です。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["built-in-tools", "grep", "glob", "edit-fallback"]
+  }
+]

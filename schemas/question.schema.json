@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ccar-study-hub.local/schemas/question.schema.json",
+  "title": "CCAR Question Bank Array",
+  "description": "Schema for CCAR-F and CCAR-P problem-driven study questions.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "exam",
+      "domain",
+      "taskStatement",
+      "scenario",
+      "source",
+      "multiSelect",
+      "difficulty",
+      "question",
+      "choices",
+      "explanation",
+      "relatedLectureId",
+      "tags"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^(ccaf|ccap)-[a-z0-9-]+$",
+        "description": "Unique question identifier (e.g., ccaf-d1-001, ccaf-sample-001)"
+      },
+      "exam": {
+        "type": "string",
+        "enum": ["CCAR-F", "CCAR-P"]
+      },
+      "domain": {
+        "type": "string",
+        "enum": ["D1", "D2", "D3", "D4", "D5", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+      },
+      "taskStatement": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Official task statement identifier (e.g., 1.4, 3.2, P1.1)"
+      },
+      "scenario": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Official exam scenario name"
+      },
+      "source": {
+        "type": "string",
+        "enum": ["official-sample", "generated"]
+      },
+      "multiSelect": {
+        "type": "boolean"
+      },
+      "difficulty": {
+        "type": "string",
+        "enum": ["foundation", "standard", "advanced"]
+      },
+      "question": {
+        "type": "string",
+        "minLength": 10
+      },
+      "choices": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 6,
+        "items": {
+          "type": "object",
+          "required": ["id", "text", "isCorrect", "failureMechanism"],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-F]$"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "isCorrect": {
+              "type": "boolean"
+            },
+            "failureMechanism": {
+              "type": "string",
+              "minLength": 10,
+              "description": "Architectural reason why this choice succeeds or fails in production"
+            }
+          }
+        }
+      },
+      "explanation": {
+        "type": "string",
+        "minLength": 10
+      },
+      "relatedLectureId": {
+        "type": "string",
+        "pattern": "^(ccaf|ccap)-lec-[a-z0-9-]+$"
+      },
+      "tags": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

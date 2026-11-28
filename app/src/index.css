@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+:root {
+  --bg-ground: #F7F8FA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EEF1F6;
+  --border-structural: #E2E6ED;
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+  --accent-primary: #0D5C63;
+  --accent-hover: #09454B;
+  --state-correct: #15803D;
+  --state-correct-bg: #F0FDF4;
+  --state-wrong: #B91C1C;
+  --state-wrong-bg: #FEF2F2;
+  --state-flag: #B45309;
+  --state-flag-bg: #FFFBEB;
+}
+
+body {
+  font-family: 'Noto Sans JP', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+  background-color: var(--bg-ground);
+  color: var(--ink-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-num {
+  font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Safe area padding for iOS PWA bottom navigation */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Clean technical manual Markdown styling for mobile lectures */
+.lecture-markdown {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: #0F172A;
+}
+
+.lecture-markdown h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-bottom: 0.75rem;
+  color: #0F172A;
+}
+
+.lecture-markdown h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-top: 1.75rem;
+  margin-bottom: 0.625rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid #E2E6ED;
+  color: #0D5C63;
+}
+
+.lecture-markdown h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.lecture-markdown p {
+  margin-bottom: 0.875rem;
+}
+
+.lecture-markdown blockquote {
+  background-color: #EEF1F6;
+  border-left: 3px solid #0D5C63;
+  padding: 0.75rem 0.875rem;
+  margin: 0.875rem 0 1.125rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: #334155;
+  font-size: 0.875rem;
+}
+
+.lecture-markdown blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.lecture-markdown ul,
+.lecture-markdown ol {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.lecture-markdown ul {
+  list-style-type: disc;
+}
+
+.lecture-markdown ol {
+  list-style-type: decimal;
+}
+
+.lecture-markdown li {
+  margin-bottom: 0.375rem;
+}
+
+.lecture-markdown code {
+  background-color: #EEF1F6;
+  color: #0F172A;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.lecture-markdown pre {
+  background-color: #0F172A;
+  color: #F1F5F9;
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 0.875rem 0 1.125rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.lecture-markdown pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+.lecture-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 1.25rem;
+  font-size: 0.8125rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.lecture-markdown th {
+  background-color: #EEF1F6;
+  color: #0F172A;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #CBD5E1;
+  white-space: nowrap;
+}
+
+.lecture-markdown td {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #E2E6ED;
+  vertical-align: top;
+}

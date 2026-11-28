@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ccaf-d3-001",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.1",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "新しくチームに参加した開発者の環境だけで、Claude Code がチーム共通のコーディング規約と API 設計ルールに従っていません。既存メンバーの環境では正常に適用されています。原因の診断と恒久的な解決策として最も適切な組み合わせはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "/memory コマンドで読み込まれているメモリファイルを確認し、既存メンバーの個人用 ~/.claude/CLAUDE.md に置かれていた規約をプロジェクトレベルの .claude/CLAUDE.md（またはルート CLAUDE.md）および .claude/rules/ へ移して Git 管理します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】/memory で読み込み実態を診断し、バージョン管理で共有されないユーザースコープ（~/.claude/CLAUDE.md）からプロジェクトスコープへ移行することで全メンバーへ一貫適用できます。"
+      },
+      {
+        "id": "B",
+        "text": "新メンバーのホームディレクトリに既存メンバーの ~/.claude/CLAUDE.md を手動コピーさせ、変更のたびに Slack で再配布する運用にします。",
+        "isCorrect": false,
+        "failureMechanism": "ユーザースコープのまま手動配布すると規約のドリフトが必ず発生し、リポジトリのバージョン管理と同期できなくなります。"
+      },
+      {
+        "id": "C",
+        "text": "すべてのパッケージ固有ルールも含めて単一の巨大なルート CLAUDE.md に結合し、@import 構文は一切使わないようにします。",
+        "isCorrect": false,
+        "failureMechanism": "単一の巨大な CLAUDE.md は保守性が悪く不要なコンテキストを消費します。@import や .claude/rules/ でモジュール化するのが適切です。"
+      },
+      {
+        "id": "D",
+        "text": "新メンバーのセッションで毎回 /compact を実行すれば、リポジトリ全体の暗黙の規約が自動的に CLAUDE.md として生成・適用されます。",
+        "isCorrect": false,
+        "failureMechanism": "/compact は会話コンテキストを圧縮するコマンドであり、設定階層の問題や欠落した CLAUDE.md を補完する機能ではありません。"
+      }
+    ],
+    "explanation": "セッション間やメンバー間で動作が一貫しない場合は `/memory` コマンドで読み込まれたメモリファイルを確認します。チーム共有規約は `~/.claude/CLAUDE.md` ではなくプロジェクトスコープに配置し、`@import` や `.claude/rules/` で整理します。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-md", "memory-command", "config-hierarchy", "import"]
+  },
+  {
+    "id": "ccaf-d3-002",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.2",
+    "scenario": "Claudeによる開発者の生産性向上",
+    "source": "generated",
+    "multiSelect": true,
+    "difficulty": "standard",
+    "question": "チーム共有のコードベース調査用 Skill（.claude/skills/analyze-arch/SKILL.md）を作成しています。この Skill は大量のファイルを読み込んで冗長な調査出力を生成するため、メインの実装セッションのコンテキストを汚染させたくありません。また、調査専用なので意図しないファイル変更やシェル実行を防ぎたいと考えています。SKILL.md の YAML フロントマター設定として適切なものを2つ選択してください。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "context: fork を設定し、Skill を分離されたサブエージェントのコンテキストで実行してメインの会話履歴を汚染しないようにします。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】context: fork により、冗長な調査出力や探索的コンテキストをサブエージェント側に隔離し、メインセッションのコンテキスト品質を保てます。"
+      },
+      {
+        "id": "B",
+        "text": "allowed-tools を設定して読み取り専用ツール（Read、Grep、Glob 等）に制限し、破壊的なファイル書き込みやコマンド実行を防止します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】allowed-tools フロントマターで Skill 実行中のツールアクセスを決定論的に制限でき、調査専用 Skill での破壊的操作を確実に防げます。"
+      },
+      {
+        "id": "C",
+        "text": "SKILL.md の本文末尾に「メインの会話履歴を忘れないでください。またファイルは絶対に書き換えないでください」と追記するだけでフロントマターは省略します。",
+        "isCorrect": false,
+        "failureMechanism": "プロンプトの注意書きだけではコンテキスト汚染を物理的に分離できず、ツール実行制限も決定論的に強制されません。"
+      },
+      {
+        "id": "D",
+        "text": "チーム全員が使う共通 Skill であっても、他のメンバーに影響しないよう必ず ~/.claude/skills/ に配置します。",
+        "isCorrect": false,
+        "failureMechanism": "~/.claude/skills/ は個人用バリアントの配置先であり、チーム共有の Skill はリポジトリ内の .claude/skills/ に配置すべきです。"
+      }
+    ],
+    "explanation": "`.claude/skills/` の `SKILL.md` では、`context: fork` で冗長出力をメイン会話から分離し、`allowed-tools` でツール権限を制限、`argument-hint` で必須引数の入力を促すことができます。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["skills", "context-fork", "allowed-tools", "frontmatter"]
+  },
+  {
+    "id": "ccaf-d3-003",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.5",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "不慣れなキャッシュ無効化ロジックを含むデータ移行スクリプトを Claude Code で実装しています。自然言語で変換仕様を説明しても出力のフォーマットや null 値の扱いが毎回微妙にぶれてしまい、さらに想定外の障害モードを見落としていないかも不安です。最も効果的な反復的改良アプローチはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "実装前にインタビューパターンで Claude に設計上の質問をさせて考慮事項を洗い出し、2〜3個の具体的な入出力例とエッジケース（null 値など）を含むテストスイートを先に作成してから、テスト失敗を共有しながら反復改良します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】不慣れな領域での見落としを防ぐインタビューパターン、解釈のブレを消す具体的な入出力例、そしてテスト駆動の反復を組み合わせることで段階的かつ確実に品質を高められます。"
+      },
+      {
+        "id": "B",
+        "text": "文章による仕様書をさらに3倍の長さに詳細化し、実装が完全に終わるまでテストは書かずに1回のプロンプトで完成品を生成させます。",
+        "isCorrect": false,
+        "failureMechanism": "文章説明の解釈揺れが原因の状況で散文を増やしても一貫性は改善せず、テストなしの一発生成ではエッジケースの不具合が温存されます。"
+      },
+      {
+        "id": "C",
+        "text": "相互に影響し合うキャッシュ戦略と移行ロジックの複数の不具合を、あえて1つずつ別々の無関係なチャットに分けて修正させます。",
+        "isCorrect": false,
+        "failureMechanism": "相互に関連する問題は1つの詳細なメッセージでまとめて扱うべきであり、分断すると整合性の取れないパッチの応酬になります。"
+      },
+      {
+        "id": "D",
+        "text": "同じ自然言語プロンプトを温度パラメーターだけ変えて5回実行し、最も見た目が整っているスクリプトを採用します。",
+        "isCorrect": false,
+        "failureMechanism": "具体的な入出力例やテストによる検証がないまま出力を選び直しても、null 値や障害モードなどのエッジケース欠陥は検証できません。"
+      }
+    ],
+    "explanation": "不慣れな領域では実装前にインタビューパターンで設計論点を引き出し、文章説明でブレる変換要件には2〜3個の具体的な入出力例とテスト駆動の反復を適用するのが効果的です。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["iterative-refinement", "test-driven", "interview-pattern", "examples"]
+  }
+]

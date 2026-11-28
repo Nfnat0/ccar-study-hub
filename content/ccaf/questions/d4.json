@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ccaf-d4-001",
+    "exam": "CCAR-F",
+    "domain": "D4",
+    "taskStatement": "4.1",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "CI パイプラインで自動 PR レビューを運用していますが、セキュリティとバグの指摘精度は高い一方で、「コメントの正確性・軽微なスタイル」カテゴリの誤検知が多発しており、開発者がレビューコメント自体を読まなくなりつつあります。開発者の信頼を回復しつつ精度を高めるための最も適切な対応はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "誤検知の多いカテゴリを一時的に無効化して開発者の信頼を回復し、その間に報告すべき問題とスキップすべき問題を定義する明確な基準と具体例（few-shot）でプロンプトを改善します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】誤検知の多いカテゴリは正確なカテゴリへの信頼まで損なうため、一時無効化で信頼を守りつつ、曖昧な指示を具体的な報告／スキップ基準と few-shot 例へ置き換えるのが最も効果的です。"
+      },
+      {
+        "id": "B",
+        "text": "全カテゴリを有効にしたまま、プロンプトに「慎重に判断し、確信度の高い指摘のみを報告してください」という指示を追加します。",
+        "isCorrect": false,
+        "failureMechanism": "「慎重に判断する」「確信度の高いもののみ」といった一般的な指示は、具体的なカテゴリ別基準と比べて誤検知削減の効果が乏しいです。"
+      },
+      {
+        "id": "C",
+        "text": "レビューコメントの重大度ラベルをすべて Warning から Info に下げ、指摘件数自体は維持します。",
+        "isCorrect": false,
+        "failureMechanism": "ノイズの件数が減らない限り開発者のアラート疲労と信頼低下は解消されず、重大なバグやセキュリティ指摘まで見落とされます。"
+      },
+      {
+        "id": "D",
+        "text": "新しいコミットがプッシュされるたびに過去のレビュー履歴を一切渡さずゼロから再レビューし、指摘の一貫性を高めます。",
+        "isCorrect": false,
+        "failureMechanism": "以前の指摘事項をコンテキストに含めないと同一コメントが重複投稿され、開発者の不満とノイズがさらに悪化します。"
+      }
+    ],
+    "explanation": "誤検知の多いカテゴリは他の正確な指摘への信頼まで損ないます。一時的に無効化して信頼を回復し、報告対象／スキップ対象を具体例付きで定義する明確な基準と few-shot 例で改善します。",
+    "relatedLectureId": "ccaf-lec-04-prompting-structured-output",
+    "tags": ["false-positives", "explicit-criteria", "few-shot", "ci-review"]
+  },
+  {
+    "id": "ccaf-d4-002",
+    "exam": "CCAR-F",
+    "domain": "D4",
+    "taskStatement": "4.3",
+    "scenario": "構造化データ抽出",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "契約書・請求書・領収書など種類が事前に不明な非構造化ドキュメントから構造化データを抽出し、下流システムへ連携しています。現在、文書に記載されていないフィールド（例：割引コード）に対してモデルが架空の値を捏造する問題と、想定外のカテゴリが来た際に既存の enum 値へ無理やり当てはめる問題が起きています。最も適切なスキーマおよび API 設定はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "JSON スキーマを入力パラメーターとする抽出ツールを文書種別ごとに定義して tool_choice: \"any\" を設定し、文書に存在しない可能性があるフィールドは nullable、拡張可能なカテゴリは \"other\" + 詳細文字列フィールドで設計します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】tool_use＋JSON スキーマで構文エラーを排除し、文書種別不明時は tool_choice: \"any\" で確実に抽出ツールを呼ばせつつ、nullable と \"other\"+詳細文字列で捏造と無理な分類を防げます。"
+      },
+      {
+        "id": "B",
+        "text": "すべてのフィールドを required（非 null）のまま維持し、プロンプトに「値がなければ捏造せず適切なデフォルト値を推測してください」と指示します。",
+        "isCorrect": false,
+        "failureMechanism": "スキーマ上で非 null 必須になっていると、モデルは制約を満たすために値を捏造せざるを得なくなり、ハルシネーションを助長します。"
+      },
+      {
+        "id": "C",
+        "text": "tool_use は使わず通常のテキスト出力で「有効な JSON のみ出力すること」と指示し、tool_choice は \"auto\" に設定します。",
+        "isCorrect": false,
+        "failureMechanism": "プレーンテキスト出力では構文エラーや余分な前置きテキストが混入し、tool_choice: \"auto\" ではツールが呼ばれずテキスト応答になる可能性があります。"
+      },
+      {
+        "id": "D",
+        "text": "特定の1つの抽出ツールを tool_choice で強制指定し、すべての文書種別を1つの固定 enum リストに強制マッピングします。",
+        "isCorrect": false,
+        "failureMechanism": "文書種別が不明な状態で単一ツールを強制すると不適合なスキーマへ押し込むことになり、拡張できない enum は未知カテゴリの誤分類を招きます。"
+      }
+    ],
+    "explanation": "構造化出力の信頼性を高めるには `tool_use`＋JSON スキーマ（複数候補なら `tool_choice: \"any\"`）を用い、欠損し得る項目は `nullable`、未知カテゴリは `\"other\"`＋詳細文字列パターンで設計します。",
+    "relatedLectureId": "ccaf-lec-04-prompting-structured-output",
+    "tags": ["tool-use", "json-schema", "nullable", "tool-choice"]
+  },
+  {
+    "id": "ccaf-d4-003",
+    "exam": "CCAR-F",
+    "domain": "D4",
+    "taskStatement": "4.4",
+    "scenario": "構造化データ抽出",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "請求書からの構造化データ抽出で JSON スキーマ検証（構文エラー防止）は 100% 通るようになりましたが、明細行の合計額と請求総額が一致しない意味上のエラーや、参照先である別紙（未提供）にしか書かれていない支払条件が null になるケースが発生しています。検証・リトライ戦略として最も適切な設計はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "スキーマに stated_total と calculated_total、およびソース矛盾を示す conflict_detected を設けて意味的検証を行い、計算や形式の不一致は元の文書・失敗出力・具体的エラーを添えてリトライする一方、未提供文書にしか存在しない情報の欠損にはリトライを行いません。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】構文エラーと意味エラーを区別し、エラーフィードバック付きリトライが有効なケース（形式・計算ミス）と無効なケース（ソースに情報が存在しない）を見極める設計が最適です。"
+      },
+      {
+        "id": "B",
+        "text": "null フィールドが1つでも残っている場合は、すべてのフィールドが埋まるまで最大 10 回までエラーフィードバック付きで自動リトライします。",
+        "isCorrect": false,
+        "failureMechanism": "ソース文書にそもそも存在しない情報に対してリトライを繰り返しても解決せず、コスト増と捏造（ハルシネーション）の誘発につながります。"
+      },
+      {
+        "id": "C",
+        "text": "JSON スキーマの strict モードを有効にすれば明細合計と総額の不一致も自動的に防げるため、下流のアプリケーション検証ロジックは不要です。",
+        "isCorrect": false,
+        "failureMechanism": "strict な JSON スキーマは構文・型エラーを排除できますが、合計額の整合性やフィールド配置ミスといった意味上のエラーは防げません。"
+      },
+      {
+        "id": "D",
+        "text": "検証に失敗した場合は元の文書や前回の失敗出力は渡さず、「もう一度正しく抽出してください」という短いメッセージだけで再実行します。",
+        "isCorrect": false,
+        "failureMechanism": "具体的な検証エラー内容と元の文書・失敗出力を渡さないとモデルが何を修正すべきか分からず、同じ誤りを繰り返します。"
+      }
+    ],
+    "explanation": "`tool_use` の JSON スキーマは構文エラーを防ぎますが、意味的エラー（合計不一致など）は別検証が必要です。`stated_total`/`calculated_total`/`conflict_detected` とエラーフィードバック付きリトライを活用しつつ、ソースに存在しない情報への無駄なリトライは避けます。",
+    "relatedLectureId": "ccaf-lec-04-prompting-structured-output",
+    "tags": ["semantic-validation", "retry-feedback", "extraction", "conflict-detected"]
+  }
+]

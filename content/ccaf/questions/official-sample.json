@@ -1,0 +1,482 @@
+[
+  {
+    "id": "ccaf-sample-001",
+    "exam": "CCAR-F",
+    "domain": "D1",
+    "taskStatement": "1.4",
+    "scenario": "カスタマーサポート解決エージェント",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "本番環境のデータによると、12%のケースでエージェントが get_customer をまったく呼び出さず、顧客が名乗った名前だけを使って lookup_order を呼び出しています。その結果、アカウントの誤認や誤った返金が起きることがあります。この信頼性の問題に最も効果的に対処できる変更はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "get_customer が検証済みの顧客IDを返すまで lookup_order と process_refund の呼び出しをブロックする、プログラムによる前提条件を追加します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】返金処理前の本人確認のような重要なビジネスロジックでは、プログラムによる前提条件ゲート（フック）を用いることで、プロンプトでは得られない決定論的な遵守保証を実現できます。"
+      },
+      {
+        "id": "B",
+        "text": "注文に関する操作の前には get_customer による顧客確認が必須であることを明記するよう、システムプロンプトを強化します。",
+        "isCorrect": false,
+        "failureMechanism": "LLM が確率的に指示に従うことに依存しており、失敗率をゼロにできません。金銭的な影響（誤返金）を伴う重要ルールには不十分です。"
+      },
+      {
+        "id": "C",
+        "text": "顧客が自分から注文の詳細を伝えた場合でも、エージェントが常に最初に get_customer を呼び出す様子を示す few-shot の例を追加します。",
+        "isCorrect": false,
+        "failureMechanism": "few-shot の例は傾向を改善しても依然として確率的な制御にとどまり、金融操作の前提条件を 100% 保証できません。"
+      },
+      {
+        "id": "D",
+        "text": "各リクエストを分析し、そのリクエストの種類に適したツールのサブセットだけを有効にするルーティング分類器を実装します。",
+        "isCorrect": false,
+        "failureMechanism": "ルーティング分類器が制御するのはツールの利用可否であり、ツール間の呼び出し順序の強制ではないため、根本原因に対処していません。"
+      }
+    ],
+    "explanation": "金銭的影響を伴う重要ビジネスロジック（返金前の本人確認など）で必須のツール呼び出し順序を守るには、プロンプトや few-shot といった確率的手法ではなく、プログラムによる前提条件ゲートで決定論的にブロックする必要があります。",
+    "relatedLectureId": "ccaf-lec-01-agentic-architecture",
+    "tags": ["precondition-gate", "deterministic", "hooks", "tool-ordering"]
+  },
+  {
+    "id": "ccaf-sample-002",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.1",
+    "scenario": "カスタマーサポート解決エージェント",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "本番環境のログによると、ユーザーが注文について尋ねた場合（例：「注文#12345を確認して」）に、エージェントは lookup_order ではなく get_customer を呼び出すことが多くあります。どちらのツールも説明が最小限（「Retrieves customer information」／「Retrieves order details」）で、似た形式の識別子を受け付けます。ツール選択の信頼性を高めるための最も効果的な最初のステップはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "正しいツール選択のパターンを示す few-shot の例をシステムプロンプトに追加し、注文関連のクエリが lookup_order に振り分けられる例を5〜8個含めます。",
+        "isCorrect": false,
+        "failureMechanism": "ツール説明の曖昧さという根本原因を放置したままプロンプトのトークンオーバーヘッドを増やしてしまい、保守性も低下します。"
+      },
+      {
+        "id": "B",
+        "text": "各ツールの説明を拡充し、扱う入力形式、クエリの例、エッジケース、および類似ツールと比べてどのような場合に使用するかを説明する境界を含めます。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】ツールの説明は LLM がツールを選択する主要な仕組みです。入力形式・クエリ例・境界条件を明記することで、最小の労力で根本原因に直接対処できます。"
+      },
+      {
+        "id": "C",
+        "text": "各ターンの前にユーザー入力を解析し、検出したキーワードと識別子のパターンに基づいて適切なツールを事前に選択するルーティングレイヤーを実装します。",
+        "isCorrect": false,
+        "failureMechanism": "過剰な設計であり、LLM の自然言語理解を迂回して硬直的なキーワード判定に依存してしまうため、表現の揺れに弱くなります。"
+      },
+      {
+        "id": "D",
+        "text": "両方のツールを、任意の識別子を受け付けて照会先のバックエンドを内部で判断する単一の lookup_entity ツールに統合します。",
+        "isCorrect": false,
+        "failureMechanism": "アーキテクチャ上の選択肢としてはあり得ますが、原因が説明不足である段階での「最初のステップ」としては労力が過大です。"
+      }
+    ],
+    "explanation": "LLM が類似ツールを区別するための第一の根拠はツールの説明文です。過剰なルーティング層やツール統合に踏み切る前に、まずツール説明に入力形式・クエリ例・エッジケース・境界条件を明記するのが最小で最も効果的な第一手です。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-description", "tool-selection", "minimal-first-step", "mcp"]
+  },
+  {
+    "id": "ccaf-sample-003",
+    "exam": "CCAR-F",
+    "domain": "D5",
+    "taskStatement": "5.2",
+    "scenario": "カスタマーサポート解決エージェント",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "エージェントの初回接触解決率は55%で、目標の80%を大きく下回っています。ログを見ると、単純なケース（写真による証拠がある標準的な破損品の交換）をエスカレーションする一方で、ポリシーの例外が必要な複雑な状況を自律的に処理しようとしています。エスカレーションのキャリブレーションを改善する最も効果的な方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "エスカレーションすべき場合と自律的に解決すべき場合を示す few-shot の例とともに、明示的なエスカレーション基準をシステムプロンプトに追加します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】判断の境界が曖昧であるという根本原因に直接対処できます。インフラを追加する前に取るべき、釣り合いの取れた最初の対応です。"
+      },
+      {
+        "id": "B",
+        "text": "各応答の前にエージェントに信頼度スコア（1〜10）を自己申告させ、信頼度がしきい値を下回った場合はリクエストを自動的に人間に回します。",
+        "isCorrect": false,
+        "failureMechanism": "LLM が自己申告する信頼度は十分にキャリブレーションされておらず、難しいケースでも誤って高い自信を持つため機能しません。"
+      },
+      {
+        "id": "C",
+        "text": "過去のチケットで学習させた別の分類器モデルをデプロイし、メインのエージェントが処理を始める前に、どのリクエストにエスカレーションが必要かを予測させます。",
+        "isCorrect": false,
+        "failureMechanism": "プロンプトの最適化をまだ試していない段階でラベル付きデータと ML インフラを必要とする過剰設計です。"
+      },
+      {
+        "id": "D",
+        "text": "感情分析を実装して顧客の不満の度合いを検出し、否定的な感情がしきい値を超えた場合に自動的にエスカレーションします。",
+        "isCorrect": false,
+        "failureMechanism": "感情の強さはケースの複雑さやポリシー例外の有無と相関しないため、本来の問題（ケース複雑度の判断）を解決できません。"
+      }
+    ],
+    "explanation": "エスカレーション判断のズレには、自己申告の信頼度や感情分析ではなく、エスカレーションすべき条件（ポリシー例外・規定欠落・顧客の明示要求）と自律解決すべき条件を明示的基準と few-shot 例で定義するのが最も効果的です。",
+    "relatedLectureId": "ccaf-lec-05-context-and-reliability",
+    "tags": ["escalation", "few-shot", "calibration", "system-prompt"]
+  },
+  {
+    "id": "ccaf-sample-004",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.2",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "foundation",
+    "question": "チーム標準のコードレビューチェックリストを実行する、カスタムの /review スラッシュコマンドを作成したいと考えています。このコマンドは、リポジトリをクローンまたはプルしたすべての開発者が利用できる必要があります。このコマンドファイルはどこに作成すべきですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "プロジェクトリポジトリ内の .claude/commands/ ディレクトリ",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】プロジェクトスコープのカスタムスラッシュコマンドは .claude/commands/ に配置することで Git でバージョン管理され、クローン／プルした全開発者が自動的に利用できます。"
+      },
+      {
+        "id": "B",
+        "text": "各開発者のホームディレクトリ内の ~/.claude/commands/",
+        "isCorrect": false,
+        "failureMechanism": "ユーザースコープの個人用コマンド置き場であり、リポジトリのバージョン管理を通じてチーム全員に共有されません。"
+      },
+      {
+        "id": "C",
+        "text": "プロジェクトルートの CLAUDE.md ファイル",
+        "isCorrect": false,
+        "failureMechanism": "CLAUDE.md はプロジェクト共通の指示とコンテキストを記述する場所であり、カスタムスラッシュコマンドを定義する仕組みではありません。"
+      },
+      {
+        "id": "D",
+        "text": "commands 配列を含む .claude/config.json ファイル",
+        "isCorrect": false,
+        "failureMechanism": "Claude Code には commands 配列でスラッシュコマンドを定義する .claude/config.json の仕組みは存在しません。"
+      }
+    ],
+    "explanation": "チームで共有するカスタムスラッシュコマンドはプロジェクトスコープの `.claude/commands/` に配置します。個人用は `~/.claude/commands/` であり、`CLAUDE.md` は常時読み込まれる共通規約の配置先です。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-code", "slash-commands", "project-scope"]
+  },
+  {
+    "id": "ccaf-sample-005",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.4",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "foundation",
+    "question": "チームのモノリシックなアプリケーションをマイクロサービスに再構築する作業を担当することになりました。この作業では数十のファイルにわたる変更が発生し、サービスの境界とモジュールの依存関係について判断する必要があります。どのアプローチを取るべきですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "変更を加える前に、プランモードに入ってコードベースを調査し、依存関係を把握して、実装方針を設計します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】プランモードは大規模変更・複数の妥当なアプローチ・アーキテクチャ判断を伴うタスク向けに設計されており、変更確定前に安全に調査・設計して手戻りを防げます。"
+      },
+      {
+        "id": "B",
+        "text": "直接実行から始めて段階的に変更を加え、実装を通じてサービスの自然な境界が明らかになるようにします。",
+        "isCorrect": false,
+        "failureMechanism": "依存関係が後になって判明した場合に、数十ファイルにわたる高コストな手戻りが発生するリスクがあります。"
+      },
+      {
+        "id": "C",
+        "text": "各サービスをどのような構造にすべきかを正確かつ詳細に記した包括的な指示を事前に与えたうえで、直接実行を使用します。",
+        "isCorrect": false,
+        "failureMechanism": "実際のコードベースを調査する前から正しい構造が完全に分かっているという非現実的な前提に立っています。"
+      },
+      {
+        "id": "D",
+        "text": "直接実行モードで開始し、実装中に予期しない複雑さに直面した場合にのみプランモードに切り替えます。",
+        "isCorrect": false,
+        "failureMechanism": "数十ファイルの変更や境界判断という複雑さは要件の時点で既に明示されており、最初からプランモードを使うべき状況です。"
+      }
+    ],
+    "explanation": "アーキテクチャ判断や多数のファイル変更を伴う複雑なタスクは最初にプランモードで調査・設計を行い、単一ファイルのバグ修正などスコープが明確な変更には直接実行を使うのが原則です。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["plan-mode", "direct-execution", "architecture", "claude-code"]
+  },
+  {
+    "id": "ccaf-sample-006",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.3",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "コードベースには、コーディング規約が異なる明確な領域があります。React コンポーネントはフックを用いた関数型スタイル、API ハンドラーは特定のエラー処理を伴う async/await、データベースモデルはリポジトリパターンに従っています。テストファイルは、テスト対象のコードと並んでコードベース全体に分散しており（例：Button.tsx の隣に Button.test.tsx）、場所にかかわらずすべてのテストに同じ規約を適用したいと考えています。コードを生成する際に Claude が正しい規約を自動的に適用するようにするための、最も保守しやすい方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "ファイルパスに基づいて規約を条件付きで適用する glob パターンを YAML フロントマターで指定したルールファイルを、.claude/rules/ に作成します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】.claude/rules/ で paths に glob パターン（例：**/*.test.tsx）を指定すると、ディレクトリをまたいで散在するファイルにも決定論的かつ自動的に規約を適用でき、無関係なトークン消費も抑えられます。"
+      },
+      {
+        "id": "B",
+        "text": "すべての規約を、領域ごとの見出しの下にまとめてルートの CLAUDE.md ファイルに集約し、どのセクションが適用されるかの推測を Claude に任せます。",
+        "isCorrect": false,
+        "failureMechanism": "明示的なパス照合ではなくモデルの推測に依存するため信頼性に欠け、常に全規約を読み込むことでコンテキストも肥大化します。"
+      },
+      {
+        "id": "C",
+        "text": "コードの種類ごとの Skill を .claude/skills/ に作成し、それぞれの SKILL.md ファイルに関連する規約を含めます。",
+        "isCorrect": false,
+        "failureMechanism": "Skill は手動呼び出しまたはモデルによる選択的読み込みに依存するため、ファイルパスに基づく決定論的な自動適用という要件を満たせません。"
+      },
+      {
+        "id": "D",
+        "text": "各サブディレクトリに、その領域固有の規約を含む個別の CLAUDE.md ファイルを配置します。",
+        "isCorrect": false,
+        "failureMechanism": "CLAUDE.md はディレクトリ単位に紐づくため、複数ディレクトリに分散配置されたテストファイルへ同一規約を保守性高く適用できません。"
+      }
+    ],
+    "explanation": "複数ディレクトリに散在するファイル種別（例：`**/*.test.tsx`）に規約を自動適用するには、YAML フロントマターの `paths` に glob パターンを指定した `.claude/rules/` ファイルが最適です。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-rules", "glob-patterns", "conditional-loading", "claude-code"]
+  },
+  {
+    "id": "ccaf-sample-007",
+    "exam": "CCAR-F",
+    "domain": "D1",
+    "taskStatement": "1.2",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "「創造産業へのAIの影響」というトピックでシステムを実行したところ、各サブエージェントは正常に完了しました。ウェブ検索エージェントは関連する記事を見つけ、ドキュメント分析エージェントは論文を正しく要約し、統合エージェントは一貫性のある出力を生成しています。しかし、最終レポートは視覚芸術のみを扱っており、音楽、執筆、映画制作がまったく含まれていません。コーディネーターのログを確認すると、トピックが「デジタルアート制作におけるAI」「グラフィックデザインにおけるAI」「写真におけるAI」という3つのサブタスクに分解されていました。最も可能性の高い根本原因はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "統合エージェントに、他のエージェントから受け取った調査結果の網羅性の欠落を特定するための指示がありません。",
+        "isCorrect": false,
+        "failureMechanism": "統合エージェントは受け取った入力を一貫して統合できており、割り当て自体が欠落した上流の根本原因を取り違えています。"
+      },
+      {
+        "id": "B",
+        "text": "コーディネーターエージェントのタスク分解の範囲が狭すぎるため、サブエージェントへの割り当てがトピックの関連分野すべてを網羅していません。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】ログが示す通り、コーディネーターが「創造産業」を視覚芸術の3分野のみに狭く分解したことが直接の根本原因です。下流の各サブエージェントは割り当て範囲内で正常に動作しています。"
+      },
+      {
+        "id": "C",
+        "text": "ウェブ検索エージェントのクエリが十分に網羅的でないため、より多くの創造産業の分野を対象とするよう拡張する必要があります。",
+        "isCorrect": false,
+        "failureMechanism": "ウェブ検索エージェントはコーディネーターから渡されたサブタスク（視覚芸術3分野）に沿って正常に検索しており、原因は上流の分解にあります。"
+      },
+      {
+        "id": "D",
+        "text": "ドキュメント分析エージェントが、関連性の基準が厳しすぎるために、視覚以外の創造産業に関する情報源を除外しています。",
+        "isCorrect": false,
+        "failureMechanism": "視覚以外の情報源はそもそもコーディネーターの分解段階で検索対象になっておらず、分析エージェントのフィルタ基準が原因ではありません。"
+      }
+    ],
+    "explanation": "マルチエージェントシステムで網羅性が欠落した場合、各サブエージェントが割り当て通りに動作しているなら、上流のコーディネーターによるタスク分解の粒度・範囲の狭さが根本原因です。",
+    "relatedLectureId": "ccaf-lec-01-agentic-architecture",
+    "tags": ["coordinator", "task-decomposition", "multi-agent", "root-cause"]
+  },
+  {
+    "id": "ccaf-sample-008",
+    "exam": "CCAR-F",
+    "domain": "D5",
+    "taskStatement": "5.3",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "複雑なトピックを調査している最中に、ウェブ検索サブエージェントがタイムアウトしました。この障害情報をコーディネーターエージェントにどのように戻すかを設計する必要があります。インテリジェントな回復を最も適切に可能にするエラー伝播の方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "障害の種類、試行したクエリ、部分的な結果、考えられる代替手段を含む構造化されたエラーコンテキストをコーディネーターに返します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】構造化されたエラーコンテキストを返すことで、コーディネーターはクエリ修正による再試行・代替ソースの利用・部分結果での続行といった的確な回復判断を下せます。"
+      },
+      {
+        "id": "B",
+        "text": "サブエージェント内に指数バックオフ付きの自動再試行ロジックを実装し、すべての再試行が尽きた後にのみ汎用的な「検索不可」ステータスを返します。",
+        "isCorrect": false,
+        "failureMechanism": "汎用的なステータスだけでは試行内容や部分結果がコーディネーターから隠蔽され、情報に基づいた回復戦略を選べなくなります。"
+      },
+      {
+        "id": "C",
+        "text": "サブエージェント内でタイムアウトを捕捉し、成功としてマークした空の結果セットを返します。",
+        "isCorrect": false,
+        "failureMechanism": "障害を成功として握りつぶすアンチパターンであり、アクセス障害と有効な空結果の区別がつかず、回復不能な不完全レポートを生みます。"
+      },
+      {
+        "id": "D",
+        "text": "タイムアウト例外を最上位のハンドラーに直接伝播させ、リサーチワークフロー全体を終了させます。",
+        "isCorrect": false,
+        "failureMechanism": "代替手段や部分結果での続行が可能な場合でもワークフロー全体を不必要に強制終了させてしまい、可用性を損ないます。"
+      }
+    ],
+    "explanation": "マルチエージェントのエラー伝播では、エラーの握りつぶし（空成功）や即座の全体終了、画一的なエラーメッセージを避け、障害種別・試行クエリ・部分結果・代替案を含む構造化エラーコンテキストをコーディネーターへ返します。",
+    "relatedLectureId": "ccaf-lec-05-context-and-reliability",
+    "tags": ["error-propagation", "structured-error", "multi-agent", "resilience"]
+  },
+  {
+    "id": "ccaf-sample-009",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.3",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "テスト中に、統合エージェントが調査結果を統合する際に、特定の主張を検証する必要が頻繁に生じることがわかりました。現在は、検証が必要になると統合エージェントがコーディネーターに制御を戻し、コーディネーターがウェブ検索エージェントを呼び出したうえで、その結果を使って統合エージェントを再び呼び出しています。これにより、タスクごとに2〜3回のラウンドトリップが追加され、レイテンシが40%増加しています。評価の結果、これらの検証の85%は単純な事実確認（日付、名前、統計）であり、15%はより深い調査を必要とすることがわかりました。システムの信頼性を維持しながらオーバーヘッドを削減するための最も効果的な方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "統合エージェントに単純な照会用の範囲を限定した verify_fact ツールを与え、複雑な検証は引き続きコーディネーターを介してウェブ検索エージェントに委任します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】最小権限の原則を守りつつ、85%を占める高頻度の単純確認だけをスコープ限定ツールで直接解決し、15%の深い調査は既存の委任パターンを維持することで、信頼性と低レイテンシを両立します。"
+      },
+      {
+        "id": "B",
+        "text": "統合エージェントがすべての検証の必要事項を蓄積し、処理の最後にまとめてコーディネーターに返し、コーディネーターがそれらを一度にウェブ検索エージェントに送信するようにします。",
+        "isCorrect": false,
+        "failureMechanism": "統合の各ステップが先に検証された事実に依存する場合があるため、後回しバッチ化ではブロッキング依存関係が発生して破綻します。"
+      },
+      {
+        "id": "C",
+        "text": "統合エージェントにすべてのウェブ検索ツールへのアクセス権を与え、コーディネーターを介したラウンドトリップなしに、あらゆる検証を直接処理できるようにします。",
+        "isCorrect": false,
+        "failureMechanism": "統合エージェントに過剰な権限とツール数を与えてしまい、関心の分離に反するうえ、専門外ツールの誤用やツール選択精度低下を招きます。"
+      },
+      {
+        "id": "D",
+        "text": "ウェブ検索エージェントが、統合エージェントが検証する可能性のある内容を予測して、最初の調査時に各情報源の周辺の追加コンテキストを事前にキャッシュするようにします。",
+        "isCorrect": false,
+        "failureMechanism": "統合時に必要となる検証項目を事前に正確に予測することはできず、不必要なコンテキスト肥大化を招くだけです。"
+      }
+    ],
+    "explanation": "サブエージェントへのツール配分では最小権限を基本としつつ、高頻度の定型ニーズに限りスコープを限定した役割横断ツール（例：`verify_fact`）を付与し、複雑なケースのみコーディネーター経由とします。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-distribution", "least-privilege", "scoped-tools", "multi-agent"]
+  },
+  {
+    "id": "ccaf-sample-010",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.6",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "foundation",
+    "question": "パイプラインのスクリプトで claude \"このプルリクエストのセキュリティ上の問題を分析して\" を実行していますが、ジョブが無期限に停止したままになります。ログによると、Claude Code は対話的な入力を待っています。自動化されたパイプラインで Claude Code を実行するための正しい方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "-p フラグを追加します：claude -p \"このプルリクエストのセキュリティ上の問題を分析して\"",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】-p（または --print）は Claude Code を非対話モードで実行する公式フラグです。プロンプトを処理して結果を標準出力に出力し、入力待ちせずに終了します。"
+      },
+      {
+        "id": "B",
+        "text": "コマンドを実行する前に環境変数 CLAUDE_HEADLESS=true を設定します",
+        "isCorrect": false,
+        "failureMechanism": "CLAUDE_HEADLESS は Claude Code に存在しない環境変数であり、対話待機を解消できません。"
+      },
+      {
+        "id": "C",
+        "text": "標準入力を /dev/null からリダイレクトします：claude \"このプルリクエストのセキュリティ上の問題を分析して\" < /dev/null",
+        "isCorrect": false,
+        "failureMechanism": "Claude Code の非対話実行仕様に沿っていない Unix の回避策であり、CI パイプラインでの安定した終了・出力を保証できません。"
+      },
+      {
+        "id": "D",
+        "text": "--batch フラグを追加します：claude --batch \"このプルリクエストのセキュリティ上の問題を分析して\"",
+        "isCorrect": false,
+        "failureMechanism": "--batch は Claude Code CLI に存在しないフラグです。"
+      }
+    ],
+    "explanation": "CI/CD パイプラインで Claude Code を自動実行する場合は、非対話モード用の `-p`（`--print`）フラグを使用します。さらに機械解析可能な出力には `--output-format json` と `--json-schema` を併用します。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-code-cli", "ci-cd", "non-interactive", "print-flag"]
+  },
+  {
+    "id": "ccaf-sample-011",
+    "exam": "CCAR-F",
+    "domain": "D4",
+    "taskStatement": "4.5",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "チームでは、自動分析のAPIコストを削減したいと考えています。現在、リアルタイムの Claude 呼び出しが2つのワークフローを支えています。（1）開発者がマージする前に完了する必要がある、ブロッキング型のマージ前チェック、（2）翌朝のレビュー用に夜間に生成される技術的負債レポートです。マネージャーは、50%のコスト削減を理由に、両方を Message Batches API に切り替えることを提案しています。この提案をどのように評価すべきですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "技術的負債レポートにのみバッチ処理を使用し、マージ前チェックにはリアルタイムの呼び出しを維持します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】Message Batches API は 50% コスト削減できる一方、処理枠が最大 24 時間でレイテンシ SLA がないため、非ブロッキングな夜間レポートにのみ適用し、ブロッキングなマージ前チェックは同期 API を維持するのが適切です。"
+      },
+      {
+        "id": "B",
+        "text": "両方のワークフローをバッチ処理に切り替え、ステータスのポーリングで完了を確認します。",
+        "isCorrect": false,
+        "failureMechanism": "レイテンシ保証のないバッチ処理にブロッキング型マージ前チェックを依存させると、開発者の待ち時間が予測不能に長引きワークフローが破綻します。"
+      },
+      {
+        "id": "C",
+        "text": "バッチ結果の順序の問題を避けるため、両方のワークフローでリアルタイムの呼び出しを維持します。",
+        "isCorrect": false,
+        "failureMechanism": "バッチ結果は custom_id フィールドでリクエストと確実に対応付けられるため順序は問題にならず、夜間レポートで得られる 50% のコスト削減機会を逃します。"
+      },
+      {
+        "id": "D",
+        "text": "両方をバッチ処理に切り替え、バッチに時間がかかりすぎる場合はタイムアウトでリアルタイムにフォールバックします。",
+        "isCorrect": false,
+        "failureMechanism": "用途ごとに適切な API を使い分ける単純な解決策があるにもかかわらず、二重処理コストと不要なフォールバック複雑性を導入してしまいます。"
+      }
+    ],
+    "explanation": "Message Batches API（50% 割引・最大24時間・SLAなし・`custom_id`対応付け）は、夜間レポートなどの非ブロッキング処理に適用し、マージ前チェックのようなブロッキング処理には同期 API を使います。",
+    "relatedLectureId": "ccaf-lec-04-prompting-structured-output",
+    "tags": ["message-batches-api", "cost-optimization", "latency-sla", "custom-id"]
+  },
+  {
+    "id": "ccaf-sample-012",
+    "exam": "CCAR-F",
+    "domain": "D4",
+    "taskStatement": "4.6",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "official-sample",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "あるプルリクエストが、在庫追跡モジュール全体にわたって14個のファイルを変更しています。すべてのファイルをまとめて分析する単一パスのレビューでは、結果に一貫性がありません。一部のファイルには詳細なフィードバックがある一方で他のファイルには表面的なコメントしかなく、明らかなバグが見逃され、さらに矛盾するフィードバックも生じています。あるファイルではあるパターンを問題として指摘しながら、同じプルリクエスト内の別の箇所にある同一のコードは承認しています。レビューをどのように再構成すべきですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "焦点を絞った複数のパスに分割します。各ファイルを個別に分析してローカルな問題を確認し、その後、ファイル間のデータフローを調べる統合に焦点を当てた別のパスを実行します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】多数ファイルの一括処理による注意の分散（希薄化）という根本原因に直接対処できます。ファイルごとのローカル分析で一定の深さを保ち、別の横断統合パスでファイル間の問題を捕捉します。"
+      },
+      {
+        "id": "B",
+        "text": "自動レビューを実行する前に、大きなプルリクエストを3〜4ファイルずつの小さな提出に分割するよう開発者に求めます。",
+        "isCorrect": false,
+        "failureMechanism": "レビューアーキテクチャの欠陥を改善せず開発者に不要な運用負担を転嫁しており、関連変更を分断することで整合性確認も難しくなります。"
+      },
+      {
+        "id": "C",
+        "text": "より大きなコンテキストウィンドウを持つ上位ティアのモデルに切り替え、1回のパスで14個のファイルすべてに十分な注意が向けられるようにします。",
+        "isCorrect": false,
+        "failureMechanism": "コンテキストウィンドウ容量を増やしても、単一パス内で多数ファイルに同時に注意を向けることによる注意の希薄化は解消されません。"
+      },
+      {
+        "id": "D",
+        "text": "プルリクエスト全体に対して独立したレビューパスを3回実行し、3回のうち少なくとも2回で検出された問題のみを指摘します。",
+        "isCorrect": false,
+        "failureMechanism": "多数決フィルタリングは、断続的にしか検出されない微妙な実バグの報告をかえって抑制し、見逃しを増やしてしまいます。"
+      }
+    ],
+    "explanation": "大規模 PR のレビューで品質にムラや矛盾が出る根本原因は単一パスでの注意の分散です。各ファイルのローカル分析パスと、ファイル間のデータフローを見る統合パスに分割するマルチパスレビューが有効です。",
+    "relatedLectureId": "ccaf-lec-04-prompting-structured-output",
+    "tags": ["multi-pass-review", "attention-dilution", "code-review", "prompt-chaining"]
+  }
+]
