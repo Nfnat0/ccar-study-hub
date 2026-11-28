@@ -12,6 +12,10 @@
 
 ## 改定後 7ドメインと配点比率
 
+```diagram
+ccap-domain-weight-map
+```
+
 | コード | ドメイン名 | 配点 |
 |---|---|---|
 | `P1` | Integration | 21% |

@@ -5,11 +5,15 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
   Strikethrough,
   XCircle,
 } from 'lucide-react';
 import type { Question, QuestionProgress } from '../types';
 import { InlineCodeText } from './InlineCodeText';
+import { getDiagramIdForQuestion, LectureDiagram } from './LectureDiagram';
 
 interface QuestionCardProps {
   question: Question;
@@ -57,13 +61,16 @@ export function QuestionCard({
   const [selectedIds, setSelectedIds] = useState<string[]>(externalSelectedIds ?? []);
   const [submitted, setSubmitted] = useState(false);
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
+  const [showDiagram, setShowDiagram] = useState(false);
 
   const requiredCount = question.choices.filter((c) => c.isCorrect).length;
+  const diagramId = getDiagramIdForQuestion(question.domain, question.taskStatement);
 
   useEffect(() => {
     setSelectedIds(externalSelectedIds ?? []);
     setSubmitted(false);
     setEliminatedIds([]);
+    setShowDiagram(false);
   }, [question.id, externalSelectedIds]);
 
   const checkIsCorrect = (picked: string[]): boolean => {
@@ -435,6 +442,32 @@ export function QuestionCard({
                         #{tag}
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {diagramId && (
+                  <div className="pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowDiagram((v) => !v)}
+                      aria-expanded={showDiagram}
+                      className="pressable w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-bold text-[var(--ink-primary)] flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <LayoutGrid className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        <span>図解でイメージを確認</span>
+                      </span>
+                      {showDiagram ? (
+                        <ChevronUp className="w-4 h-4 text-[var(--ink-secondary)]" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-[var(--ink-secondary)]" />
+                      )}
+                    </button>
+                    {showDiagram && (
+                      <div className="mt-2 animate-reveal">
+                        <LectureDiagram id={diagramId} compact />
+                      </div>
+                    )}
                   </div>
                 )}
 

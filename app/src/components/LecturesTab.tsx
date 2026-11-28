@@ -1,7 +1,9 @@
+import { isValidElement } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowLeft, BookOpen, CheckCircle2, Circle } from 'lucide-react';
 import type { Lecture } from '../types';
+import { LectureDiagram } from './LectureDiagram';
 
 interface LecturesTabProps {
   lectures: Lecture[];
@@ -72,7 +74,26 @@ export function LecturesTab({
 
         <article className="studio-card rounded-2xl p-5 sm:p-6">
           <div className="lecture-markdown">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{activeLecture.content}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                pre({ children }) {
+                  if (isValidElement(children)) {
+                    const props = children.props as {
+                      className?: string;
+                      children?: React.ReactNode;
+                    };
+                    if (props.className?.includes('language-diagram')) {
+                      const diagramId = String(props.children ?? '').trim();
+                      return <LectureDiagram id={diagramId} />;
+                    }
+                  }
+                  return <pre>{children}</pre>;
+                },
+              }}
+            >
+              {activeLecture.content}
+            </ReactMarkdown>
           </div>
 
           <div className="mt-7 pt-5 border-t border-[var(--border-subtle)]">
