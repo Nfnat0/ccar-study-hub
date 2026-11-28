@@ -180,6 +180,7 @@ export function ReviewTab({
               <h3 className="text-xs font-bold text-[var(--ink-secondary)] px-1">
                 今日復習すべき問題
               </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {dueToday.map(({ question, p }) => (
                 <button
                   key={question.id}
@@ -213,12 +214,14 @@ export function ReviewTab({
                   </p>
                 </button>
               ))}
+              </div>
             </section>
           )}
 
           {scheduledLater.length > 0 && (
             <section className="space-y-2.5">
               <h3 className="text-xs font-bold text-[var(--ink-secondary)] px-1">今後の復習予定</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {scheduledLater.map(({ question, p }) => {
                 const daysLeft = Math.max(
                   1,
@@ -249,6 +252,7 @@ export function ReviewTab({
                   </button>
                 );
               })}
+              </div>
             </section>
           )}
         </>

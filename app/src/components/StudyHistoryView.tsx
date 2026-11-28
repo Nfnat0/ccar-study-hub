@@ -212,8 +212,10 @@ export function StudyHistoryView({
 
   return (
     <div className="space-y-4 animate-reveal">
+      {/* Hero Streak & 14-Day Activity Side-by-Side on Desktop */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* Hero Streak & Activity Summary */}
-      <section className="studio-card mastery-halo rounded-2xl p-5 space-y-4">
+      <section className="studio-card mastery-halo rounded-2xl p-5 md:p-6 space-y-4 flex flex-col justify-between">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-[var(--ink-secondary)]">連続学習ストリーク</p>
@@ -257,7 +259,7 @@ export function StudyHistoryView({
       </section>
 
       {/* 14-Day Activity Rhythm Bar Chart (tappable bars for mobile inspection) */}
-      <section className="studio-card rounded-2xl p-5 space-y-3.5">
+      <section className="studio-card rounded-2xl p-5 md:p-6 space-y-3.5 flex flex-col justify-between">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-[var(--accent)]" />
@@ -313,6 +315,7 @@ export function StudyHistoryView({
           })}
         </div>
       </section>
+      </div>
 
       {/* Chronological Timeline with Type Filter */}
       <section className="space-y-3">

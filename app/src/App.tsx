@@ -26,7 +26,7 @@ function BrandEmblem() {
       src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
       alt=""
       aria-hidden="true"
-      className="w-7 h-7 rounded-lg shrink-0 shadow-xs border border-[var(--border-subtle)]"
+      className="w-7 h-7 md:w-8 md:h-8 rounded-lg shrink-0 shadow-xs border border-[var(--border-subtle)]"
     />
   );
 }
@@ -126,17 +126,61 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-[var(--bg-ground)] text-[var(--ink-primary)] flex flex-col">
-      {/* Slim Editorial Header */}
+      {/* Slim Editorial Header (includes centered tab nav on md+ desktop screens) */}
       <header className="sticky top-0 z-20 bg-[var(--bg-ground)]/85 backdrop-blur-md border-b border-[var(--border-subtle)]/70">
-        <div className="max-w-lg mx-auto px-3.5 h-15 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="max-w-lg md:max-w-3xl lg:max-w-5xl mx-auto px-3.5 md:px-6 h-15 md:h-16 flex items-center justify-between gap-2 md:gap-4">
+          <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
             <BrandEmblem />
-            <h1 className="font-editorial text-[15.5px] sm:text-[17px] font-semibold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
+            <h1 className="font-editorial text-[15.5px] sm:text-[17px] md:text-[19px] font-semibold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
               CCAR Study Hub
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Desktop Top Navigation */}
+          <nav
+            aria-label="メインナビゲーション（PC）"
+            className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    if (tab.id !== 'lectures') {
+                      setLectureReturnTab(null);
+                    }
+                    scrollToTop();
+                  }}
+                  className={`pressable relative min-h-[38px] px-4 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer ${
+                    active
+                      ? 'bg-[var(--accent)] text-white shadow-[var(--shadow-accent)]'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" strokeWidth={active ? 2.25 : 1.8} />
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && tab.badge > 0 && (
+                    <span
+                      className={`font-num min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                        active
+                          ? 'bg-white text-[var(--accent)]'
+                          : 'bg-[var(--wrong)] text-white'
+                      }`}
+                    >
+                      {tab.badge > 99 ? '99+' : tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
             <div
               role="tablist"
               aria-label="試験切替"
@@ -151,7 +195,7 @@ export default function App() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => handleExamChange(id)}
-                    className={`pressable font-num min-h-[36px] px-2.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                    className={`pressable font-num min-h-[36px] px-2.5 md:px-3 rounded-full text-[11px] md:text-xs font-bold cursor-pointer ${
                       active
                         ? 'bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-xs'
                         : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -181,7 +225,7 @@ export default function App() {
       </header>
 
       {/* Main Content — keep Practice & Review mounted so returning from a lecture preserves active state */}
-      <main className="flex-1 max-w-lg w-full mx-auto px-4 pt-3 pb-32">
+      <main className="flex-1 max-w-lg md:max-w-3xl lg:max-w-4xl w-full mx-auto px-4 md:px-6 pt-3 md:pt-6 pb-32 md:pb-16">
         <div className={activeTab === 'practice' ? '' : 'hidden'}>
           <PracticeTab
             isActive={activeTab === 'practice'}
@@ -268,10 +312,10 @@ export default function App() {
         )}
       </main>
 
-      {/* Floating Glass Pill 4-Tab Bottom Navigation */}
+      {/* Floating Glass Pill 4-Tab Bottom Navigation (Mobile only; desktop uses header nav) */}
       <nav
         aria-label="メインナビゲーション"
-        className="fixed bottom-safe inset-x-0 z-30 px-4 pointer-events-none"
+        className="md:hidden fixed bottom-safe inset-x-0 z-30 px-4 pointer-events-none"
       >
         <div className="pointer-events-auto max-w-md mx-auto studio-glass-nav rounded-full p-1.5 grid grid-cols-4 gap-1">
           {tabs.map((tab) => {

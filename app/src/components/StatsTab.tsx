@@ -236,11 +236,11 @@ export function StatsTab({
       ) : (
         <>
           {/* Hero Mastery Summary Card */}
-          <section className="studio-card mastery-halo rounded-2xl p-5 flex items-center justify-between gap-4">
+          <section className="studio-card mastery-halo rounded-2xl p-5 md:p-7 flex items-center justify-between gap-4">
             <div className="space-y-3 min-w-0">
               <div>
-                <p className="text-xs font-medium text-[var(--ink-secondary)]">総合正答率</p>
-                <p className="font-editorial font-num text-[44px] leading-none font-bold text-[var(--ink-primary)] mt-1">
+                <p className="text-xs md:text-sm font-medium text-[var(--ink-secondary)]">総合正答率</p>
+                <p className="font-editorial font-num text-[44px] md:text-[54px] leading-none font-bold text-[var(--ink-primary)] mt-1">
                   {stats.answered > 0 ? `${stats.accuracyRate}%` : '—'}
                 </p>
               </div>
@@ -297,8 +297,10 @@ export function StatsTab({
             </div>
           </section>
 
+          {/* Two-column layout on desktop for Domain Mastery & Weak Tasks */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 items-start">
           {/* Domain Mastery Bars */}
-          <section className="studio-card rounded-2xl p-5 space-y-4">
+          <section className="lg:col-span-7 studio-card rounded-2xl p-5 md:p-6 space-y-4">
             <h2 className="text-sm font-bold text-[var(--ink-primary)]">ドメイン別マスタリー</h2>
             <div className="space-y-3.5">
               {meta.domains.map((d) => {
@@ -348,7 +350,7 @@ export function StatsTab({
           </section>
 
           {/* Weak Tasks, Weak Tags & JSON Actions */}
-          <section className="studio-card rounded-2xl p-5 space-y-4">
+          <section className="lg:col-span-5 studio-card rounded-2xl p-5 md:p-6 space-y-4">
             <div className="space-y-2.5">
               <h2 className="text-sm font-bold text-[var(--ink-primary)]">弱点タスク & アクション</h2>
 
@@ -490,6 +492,7 @@ export function StatsTab({
               )}
             </div>
           </section>
+          </div>
         </>
       )}
     </div>

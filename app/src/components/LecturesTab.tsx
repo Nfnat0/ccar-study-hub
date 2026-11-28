@@ -73,7 +73,7 @@ export function LecturesTab({
           </button>
         </div>
 
-        <article className="studio-card rounded-2xl p-5 sm:p-6">
+        <article className="studio-card rounded-2xl p-5 sm:p-6 md:p-8 lg:p-10">
           <div className="lecture-markdown">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
@@ -97,7 +97,7 @@ export function LecturesTab({
             </ReactMarkdown>
           </div>
 
-          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
+          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => onToggleRead(activeLecture.id)}
@@ -149,7 +149,7 @@ export function LecturesTab({
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
         {lectures.map((lecture) => {
           const isRead = !!readLectureIds[lecture.id];
           return (

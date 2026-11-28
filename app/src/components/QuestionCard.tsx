@@ -224,8 +224,8 @@ export function QuestionCard({
       {/* Main Warm Editorial Question Card */}
       <article className="studio-card rounded-2xl overflow-hidden">
         {/* Subtle Scenario & Source Strip */}
-        <div className="px-5 pt-4 pb-3 border-b border-[var(--border-subtle)]/70 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+        <div className="px-5 md:px-7 pt-4 md:pt-5 pb-3 border-b border-[var(--border-subtle)]/70 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] md:text-xs font-medium text-[var(--ink-secondary)]">
             {question.scenario}
           </span>
           <div className="flex items-center gap-1.5">
@@ -241,8 +241,8 @@ export function QuestionCard({
         </div>
 
         {/* Question Stem & Choices */}
-        <div className="p-4 sm:p-5">
-          <h2 className="text-[15.5px] leading-[1.68] font-semibold text-[var(--ink-primary)] mb-4">
+        <div className="p-4 sm:p-5 md:p-7">
+          <h2 className="text-[15.5px] md:text-[17px] leading-[1.68] md:leading-[1.76] font-semibold text-[var(--ink-primary)] mb-4 md:mb-5">
             <InlineCodeText text={question.question} />
           </h2>
 
@@ -339,7 +339,7 @@ export function QuestionCard({
                       type="button"
                       onClick={() => handleChoiceTap(choice.id)}
                       disabled={!examMode && submitted}
-                      className="pressable flex-1 text-left pl-3.5 pr-2.5 py-3 min-h-[52px] flex items-start gap-2.5 cursor-pointer disabled:cursor-default"
+                      className="pressable flex-1 text-left pl-3.5 md:pl-4 pr-2.5 md:pr-3 py-3 md:py-3.5 min-h-[52px] flex items-start gap-2.5 md:gap-3 cursor-pointer disabled:cursor-default"
                     >
                       <span
                         className={`font-num shrink-0 w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center mt-0.5 ${badgeClass}`}
@@ -347,7 +347,7 @@ export function QuestionCard({
                         {choice.id}
                       </span>
                       <span
-                        className={`text-[14px] leading-[1.65] text-[var(--ink-primary)] flex-1 ${
+                        className={`text-[14px] md:text-[15px] leading-[1.65] text-[var(--ink-primary)] flex-1 ${
                           isEliminated ? 'line-through decoration-[var(--ink-muted)]' : ''
                         }`}
                       >
@@ -384,7 +384,7 @@ export function QuestionCard({
                   {submitted && !examMode && (
                     <div className="px-4 pb-4 animate-reveal">
                       <div
-                        className={`rounded-xl px-3.5 py-2.5 text-[13px] leading-[1.65] flex gap-2.5 ${
+                        className={`rounded-xl px-3.5 md:px-4 py-2.5 md:py-3 text-[13px] md:text-[13.5px] leading-[1.65] flex gap-2.5 ${
                           choice.isCorrect
                             ? 'bg-[var(--bg-surface)]/90 border border-[var(--correct-border)] text-[var(--correct-ink)]'
                             : 'bg-[var(--wrong-bg)] border border-[var(--wrong-border)] text-[var(--wrong-ink)]'
@@ -435,11 +435,11 @@ export function QuestionCard({
 
           {/* Editorial Core Design Callout */}
           {submitted && !examMode && (
-            <div className="mt-4 space-y-3 animate-reveal">
-              <div className="p-4 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-3">
+            <div className="mt-4 md:mt-5 space-y-3 animate-reveal">
+              <div className="p-4 md:p-5 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-3">
                 <div>
-                  <h3 className="text-xs font-bold text-[var(--ink-primary)] mb-1.5">設計の核心</h3>
-                  <p className="text-[13.5px] leading-[1.72] text-[var(--ink-secondary)]">
+                  <h3 className="text-xs md:text-[13px] font-bold text-[var(--ink-primary)] mb-1.5">設計の核心</h3>
+                  <p className="text-[13.5px] md:text-[14.5px] leading-[1.72] md:leading-[1.78] text-[var(--ink-secondary)]">
                     <InlineCodeText text={question.explanation} />
                   </p>
                 </div>
@@ -483,7 +483,7 @@ export function QuestionCard({
                   </div>
                 )}
 
-                <div className="pt-1 space-y-2">
+                <div className="pt-1 grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {onNext && (
                     <button
                       type="button"
@@ -498,7 +498,9 @@ export function QuestionCard({
                   <button
                     type="button"
                     onClick={() => onOpenLecture(question.relatedLectureId)}
-                    className="pressable w-full min-h-[46px] px-4 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    className={`pressable w-full min-h-[46px] px-4 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer ${
+                      !onNext ? 'md:col-span-2' : ''
+                    }`}
                   >
                     <BookOpen className="w-4 h-4 text-[var(--accent)]" />
                     <span>関連ミニ講義を読む（3分）</span>

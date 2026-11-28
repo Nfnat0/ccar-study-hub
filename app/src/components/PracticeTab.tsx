@@ -378,7 +378,7 @@ export function PracticeTab({
     <div className="space-y-3.5">
       {/* Compact Daily Goal & 5-Minute Mix Strip (hidden in focus mode to maximize viewport) */}
       {!isFocusSession && (
-        <div className="studio-card rounded-2xl px-3.5 py-2.5 space-y-2">
+        <div className="studio-card rounded-2xl px-3.5 md:px-5 py-2.5 md:py-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -593,7 +593,7 @@ export function PracticeTab({
           )}
 
           {showFilters && (
-            <div className="studio-card rounded-2xl p-4 space-y-3 text-xs animate-reveal">
+            <div className="studio-card rounded-2xl p-4 md:p-5 space-y-3 text-xs animate-reveal">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[var(--ink-primary)]">出題条件の絞り込み</span>
                 <span className="font-num text-[var(--ink-secondary)]">
@@ -602,48 +602,50 @@ export function PracticeTab({
                 </span>
               </div>
 
-              <div>
-                <label className="block text-[var(--ink-secondary)] font-medium mb-1">ドメイン</label>
-                <select
-                  value={domainFilter}
-                  onChange={(e) => {
-                    setDomainFilter(e.target.value);
-                    setTaskFilter('ALL');
-                    setDrillIndex(0);
-                  }}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-                >
-                  <option value="ALL">すべてのドメイン</option>
-                  {meta.domains.map((d) => (
-                    <option key={d.code} value={d.code}>
-                      {d.code}: {d.name} ({d.weight}%)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {meta.scenarios.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[var(--ink-secondary)] font-medium mb-1">
-                    公式シナリオ
-                  </label>
+                  <label className="block text-[var(--ink-secondary)] font-medium mb-1">ドメイン</label>
                   <select
-                    value={scenarioFilter}
+                    value={domainFilter}
                     onChange={(e) => {
-                      setScenarioFilter(e.target.value);
+                      setDomainFilter(e.target.value);
+                      setTaskFilter('ALL');
                       setDrillIndex(0);
                     }}
                     className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
                   >
-                    <option value="ALL">すべてのシナリオ</option>
-                    {meta.scenarios.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
+                    <option value="ALL">すべてのドメイン</option>
+                    {meta.domains.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.code}: {d.name} ({d.weight}%)
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
+
+                {meta.scenarios.length > 0 && (
+                  <div>
+                    <label className="block text-[var(--ink-secondary)] font-medium mb-1">
+                      公式シナリオ
+                    </label>
+                    <select
+                      value={scenarioFilter}
+                      onChange={(e) => {
+                        setScenarioFilter(e.target.value);
+                        setDrillIndex(0);
+                      }}
+                      className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                    >
+                      <option value="ALL">すべてのシナリオ</option>
+                      {meta.scenarios.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
@@ -771,7 +773,7 @@ export function PracticeTab({
 
       {/* MOCK EXAM MODE */}
       {mode === 'mock' && mockState === 'setup' && (
-        <div className="studio-card rounded-2xl p-5 space-y-5">
+        <div className="studio-card rounded-2xl p-5 md:p-7 space-y-5">
           <div>
             <h2 className="font-editorial text-xl font-semibold text-[var(--ink-primary)]">
               {exam} タイムアタック模試

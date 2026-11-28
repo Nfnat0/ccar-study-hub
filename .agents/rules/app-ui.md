@@ -11,9 +11,9 @@ globs: app/**
 - **GitHub Pages 対応**：`vite.config.ts` の `base` は本番ビルド時に `/ccar-study-hub/`（または環境変数 `VITE_BASE_PATH`）を使用する。相対パスやハードコードされたルートパス（`/icons/...` 等）は `import.meta.env.BASE_URL` を使う。
 
 ## 2. モバイルファースト・操作性
-- 親指操作を前提とし、下部フローティング・ピル型の4タブナビゲーション（`演習` / `復習` / `講義` / `進捗`）を維持する。
+- モバイルでは親指操作を前提とした下部フローティング・ピル型の4タブナビゲーション（`演習` / `復習` / `講義` / `進捗`）を維持し、PC（`md:` 以上）では上部ヘッダー中央にナビゲーションを配置する。
 - 主要なタップ対象（選択肢ボタン、タブ、フラグ、次へボタン）は最小高さ `48px` 以上を確保し、iOS のホームインジケーター領域向けに `env(safe-area-inset-bottom)` を考慮する。
-- デスクトップ閲覧時でも読みやすい幅（`max-w-lg mx-auto`）に中央配置し、1行の文字数が長くなりすぎないようにする。
+- モバイルは `max-w-lg`、タブレット・PC 閲覧時は `md:max-w-3xl lg:max-w-4xl` に中央配置して見やすい余白と文字サイズを確保する。
 - タップ時は即座の触覚フィードバック（`.pressable:active`）を返し、`prefers-reduced-motion` および `prefers-reduced-transparency` を尊重する。
 
 ## 3. デザインシステム（Warm Editorial Studio — Light / Dark 両対応）

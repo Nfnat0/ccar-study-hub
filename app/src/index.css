@@ -328,6 +328,37 @@ html[data-theme="dark"] .mastery-halo {
   min-width: 112px;
 }
 
+@media (min-width: 768px) {
+  .lecture-markdown {
+    font-size: 1rem;
+    line-height: 1.85;
+  }
+  .lecture-markdown h1 {
+    font-size: 1.75rem;
+    margin-bottom: 1.15rem;
+  }
+  .lecture-markdown h2 {
+    font-size: 1.25rem;
+    margin-top: 2.25rem;
+    margin-bottom: 0.9rem;
+  }
+  .lecture-markdown h3 {
+    font-size: 1.0625rem;
+  }
+  .lecture-markdown blockquote {
+    padding: 1rem 1.25rem;
+    font-size: 0.9375rem;
+  }
+  .lecture-markdown pre {
+    font-size: 0.85rem;
+    padding: 1.1rem 1.25rem;
+  }
+  .lecture-markdown table {
+    display: table;
+    font-size: 0.875rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-reveal {
     animation: none;

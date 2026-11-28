@@ -182,7 +182,7 @@ export function FlashcardDeck({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:max-w-2xl md:mx-auto">
       {/* Compact Deck Controls */}
       <div className="space-y-2.5">
         {/* Domain Pill Strip */}
@@ -342,8 +342,8 @@ export function FlashcardDeck({
               onClick={() => {
                 if (!flipped) setFlipped(true);
               }}
-              className={`studio-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 ${
-                !flipped ? 'min-h-[220px] cursor-pointer pressable' : ''
+              className={`studio-card rounded-2xl p-4 sm:p-5 md:p-7 flex flex-col justify-between gap-3.5 md:gap-5 ${
+                !flipped ? 'min-h-[220px] md:min-h-[260px] cursor-pointer pressable' : ''
               }`}
             >
               {/* Front (Question) */}
@@ -360,7 +360,7 @@ export function FlashcardDeck({
                   )}
                 </div>
 
-                <h2 className="text-[16px] leading-[1.65] font-semibold text-[var(--ink-primary)]">
+                <h2 className="text-[16px] md:text-[18px] leading-[1.65] md:leading-[1.72] font-semibold text-[var(--ink-primary)]">
                   <InlineCodeText text={current.front} />
                 </h2>
               </div>
@@ -372,17 +372,17 @@ export function FlashcardDeck({
                   <span>カードをタップして答えを表示</span>
                 </div>
               ) : (
-                <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)] animate-reveal">
-                  <div className="p-3 rounded-xl bg-[var(--correct-bg)] border border-[var(--correct-border)] space-y-1">
+                <div className="space-y-2.5 md:space-y-3 pt-3 border-t border-[var(--border-subtle)] animate-reveal">
+                  <div className="p-3 md:p-4 rounded-xl bg-[var(--correct-bg)] border border-[var(--correct-border)] space-y-1">
                     <p className="text-[11px] font-bold text-[var(--correct-ink)]">A. 解答</p>
-                    <p className="text-[14px] leading-[1.62] font-semibold text-[var(--ink-primary)]">
+                    <p className="text-[14px] md:text-[15.5px] leading-[1.62] md:leading-[1.7] font-semibold text-[var(--ink-primary)]">
                       <InlineCodeText text={current.back} />
                     </p>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-1">
+                  <div className="p-3 md:p-4 rounded-xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-1">
                     <p className="text-[11px] font-bold text-[var(--ink-secondary)]">試験の急所</p>
-                    <p className="text-[12.5px] leading-[1.6] text-[var(--ink-secondary)]">
+                    <p className="text-[12.5px] md:text-[13.5px] leading-[1.6] md:leading-[1.68] text-[var(--ink-secondary)]">
                       <InlineCodeText text={current.keyPoint} />
                     </p>
                   </div>
@@ -445,6 +445,10 @@ export function FlashcardDeck({
                 </button>
               </div>
             )}
+
+            <p className="hidden md:block text-[11px] text-[var(--ink-muted)] text-center">
+              ショートカット: Space / Enterでめくる · 1 / ← でもう一回 · 2 / → で覚えた
+            </p>
           </div>
         )
       )}
