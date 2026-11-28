@@ -22,28 +22,12 @@ import { StatsTab } from './components/StatsTab';
 
 function BrandEmblem() {
   return (
-    <svg viewBox="0 0 32 32" className="w-6 h-6 shrink-0" aria-hidden="true">
-      <polygon points="16,2 28,9 16,16 4,9" fill="#E07248" />
-      <polygon points="4,9 16,16 16,30 4,23" fill="#C85A32" />
-      <polygon points="28,9 16,16 16,30 28,23" fill="#9E3F1D" />
-      <polyline
-        points="4,9 16,16 28,9"
-        fill="none"
-        stroke="#FFFDF9"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-        opacity="0.65"
-      />
-      <line
-        x1="16"
-        y1="16"
-        x2="16"
-        y2="30"
-        stroke="#FFFDF9"
-        strokeWidth="1.2"
-        opacity="0.65"
-      />
-    </svg>
+    <img
+      src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
+      alt=""
+      aria-hidden="true"
+      className="w-7 h-7 rounded-lg shrink-0 shadow-xs border border-[var(--border-subtle)]"
+    />
   );
 }
 
