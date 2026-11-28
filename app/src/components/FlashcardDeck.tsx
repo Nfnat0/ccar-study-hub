@@ -16,6 +16,8 @@ interface FlashcardDeckProps {
   exam: ExamId;
   flashcards: Flashcard[];
   flashcardProgress: Record<string, FlashcardProgress>;
+  focusCardId?: string | null;
+  focusNonce?: number;
   onRecordReview: (card: Flashcard, known: boolean) => void;
   onOpenLecture: (lectureId: string) => void;
 }
@@ -24,6 +26,8 @@ export function FlashcardDeck({
   exam,
   flashcards,
   flashcardProgress,
+  focusCardId,
+  focusNonce,
   onRecordReview,
   onOpenLecture,
 }: FlashcardDeckProps) {
@@ -55,6 +59,20 @@ export function FlashcardDeck({
     setSessionAgainIds([]);
     setSessionDone(false);
   }, [exam]);
+
+  // Jump directly to a specific card when triggered from Study History
+  useEffect(() => {
+    if (!focusCardId) return;
+    const foundIdx = flashcards.findIndex((c) => c.id === focusCardId);
+    if (foundIdx >= 0) {
+      setDomainFilter('ALL');
+      setUnmasteredOnly(false);
+      setShuffleSeed(0);
+      setIndex(foundIdx);
+      setFlipped(false);
+      setSessionDone(false);
+    }
+  }, [focusCardId, focusNonce, flashcards]);
 
   const deck = useMemo(() => {
     const filtered = flashcards.filter((c) => {
@@ -106,6 +124,36 @@ export function FlashcardDeck({
       setSessionDone(true);
     }
   };
+
+  // PC Keyboard shortcuts: Space/Enter to flip, 1/Left for Again, 2/Right for Known
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
+      ) {
+        return;
+      }
+      if (sessionDone || !current) return;
+
+      if (!flipped && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        setFlipped(true);
+      } else if (flipped) {
+        if (e.key === '1' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleRate(false);
+        } else if (e.key === '2' || e.key === 'ArrowRight' || e.key === 'Enter') {
+          e.preventDefault();
+          handleRate(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flipped, sessionDone, current, safeIndex, deck.length]);
 
   if (flashcards.length === 0) {
     return (

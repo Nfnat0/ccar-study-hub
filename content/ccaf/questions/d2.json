@@ -118,5 +118,245 @@
     "explanation": "組み込みツールは内容検索に `Grep`、パス検索に `Glob`、対象を絞った変更に `Edit` を使います。一意なアンカーが取れず `Edit` が失敗した場合は `Read` + `Write` にフォールバックするのが確実です。",
     "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
     "tags": ["built-in-tools", "grep", "glob", "edit-fallback"]
+  },
+  {
+    "id": "ccaf-d2-004",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.1",
+    "scenario": "カスタマーサポート解決エージェント",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "カスタマーサポートエージェントに get_customer と lookup_order の2つのツールを提供していますが、顧客が「注文 #88412 の配送状況を教えて」と尋ねた際に get_customer を誤って呼び出す事象が頻発しています。調査したところ、両ツールの説明文はいずれも「顧客の注文・アカウント情報を取得する」という1行のみでした。最初に取るべき最も効果的でコストの低い対策はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "エージェントの前段に専用の分類モデルを追加し、ユーザー発話を「顧客照会」と「注文照会」に振り分けてから対応するツールだけを動的に渡します。",
+        "isCorrect": false,
+        "failureMechanism": "説明文の曖昧さという根本原因を放置したまま追加の分類器インフラを導入する過剰設計であり、レイテンシ増加と誤分類の新たな障害点を生みます。"
+      },
+      {
+        "id": "B",
+        "text": "各ツールの説明文を拡充し、期待する入力形式（例：注文番号 #12345）、代表的なクエリ例、エッジケース、および類似ツールとの使い分けの境界条件を明確に記述します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】LLM がツール選択の主たる根拠とする説明文を具体化することで、最小の労力で両ツールの境界を明確化し、取り違えの根本原因を解消できます。"
+      },
+      {
+        "id": "C",
+        "text": "get_customer と lookup_order を1つの汎用ツール query_support_data に統合し、引数として自由記述の query 文字列だけを受け取るようにします。",
+        "isCorrect": false,
+        "failureMechanism": "責務の異なるツールを曖昧な自由記述インターフェースに統合すると、スキーマ制約が弱まりバックエンド側での解釈ミスやパラメータ不備が増えます。"
+      },
+      {
+        "id": "D",
+        "text": "ツールの説明文は1行のまま維持し、システムプロンプト末尾に「注文番号が含まれるときは必ず lookup_order を使うこと」と強調文を追記します。",
+        "isCorrect": false,
+        "failureMechanism": "ツール定義自体が曖昧なままだと、会話が長くなった際にシステムプロンプトの個別ルールよりツール説明の重複が優先され、誤選択が再発します。"
+      }
+    ],
+    "explanation": "タスク 2.1 の原則として、ツール選択ミスに対する最小かつ最優先の第一手はツール説明文の拡充です。入力形式・代表例・エッジケース・他ツールとの境界条件を明記することで、余計なルーティング基盤を増やさずに選択精度を改善できます。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-descriptions", "tool-selection", "minimal-first-step", "customer-support"]
+  },
+  {
+    "id": "ccaf-d2-005",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.1",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "リサーチエージェントに汎用ツール analyze_document を提供していますが、数値データの抽出・要約・出典に対する主張の検証という異なる目的をすべて1つのツールで扱っているため、意図しない形式で結果が返ったり、別の検索ツールとの使い分けに失敗したりしています。ツールインターフェースの再設計として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "analyze_document に自由記述の instruction パラメータを追加し、モデルが毎回自然言語で処理内容を指定できるようにします。",
+        "isCorrect": false,
+        "failureMechanism": "自由記述パラメータでは入出力の境界が曖昧なままであり、ツール間の機能重複や出力構造のばらつきを解決できません。"
+      },
+      {
+        "id": "B",
+        "text": "analyze_document のツール名だけ process_text に変更し、処理内容はシステムプロンプト側の指示で毎回切り替えます。",
+        "isCorrect": false,
+        "failureMechanism": "より抽象的な名称への改名はかえって役割を不明瞭にし、ツール選択の信頼性をさらに低下させます。"
+      },
+      {
+        "id": "C",
+        "text": "汎用ツールを extract_data_points・summarize_content・verify_claim_against_source のように目的別の独立したツールへ分割・改名し、各ツールの入出力スキーマと適用境界を明確化します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】重複する機能を目的別ツールへ分割して明確な名前とスキーマを与えることで、モデルが意図に合った操作を迷わず選択し、期待通りの構造で結果を得られます。"
+      },
+      {
+        "id": "D",
+        "text": "analyze_document の出力を後段の正規表現パーサーで解析し、期待する形式と異なっていた場合のみ同じ引数で最大5回再実行します。",
+        "isCorrect": false,
+        "failureMechanism": "脆い正規表現ヒューリスティックと単純再試行ではツール設計の曖昧さが解消されず、コストと失敗率が増大します。"
+      }
+    ],
+    "explanation": "汎用ツール（`analyze_document` など）に複数責務を詰め込むと、ツール選択や出力形式が不安定になります。目的別に分割・改名し、各ツールの入力スキーマと境界条件を明確にするのが適切です。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-splitting", "tool-naming", "tool-descriptions", "research-system"]
+  },
+  {
+    "id": "ccaf-d2-006",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.2",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "マルチエージェントリサーチシステムで、論文検索サブエージェントが使用する MCP ツール search_papers は「外部検索サービスの一時的なタイムアウト」と「検索条件に一致する論文が 0 件だった場合」の双方で空配列 [] を正常レスポンスとして返しています。その結果、一時障害で検索できなかった領域を「該当研究が存在しない」と最終レポートに誤記してしまいました。最も適切なエラー設計と伝播方針はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "0 件一致でもタイムアウトでも一律に isError: true を返し、サブエージェントは即座に処理を打ち切ってコーディネーターへ例外を投げます。",
+        "isCorrect": false,
+        "failureMechanism": "正常な空結果をエラー扱いすると不要な再試行や異常終了を誘発し、一時障害に対するサブエージェント側での局所的な回復機会も失われます。"
+      },
+      {
+        "id": "B",
+        "text": "タイムアウト時はエラーをサブエージェント内で握りつぶし、「関連論文は見つかりませんでした」という要約テキストだけをコーディネーターへ返します。",
+        "isCorrect": false,
+        "failureMechanism": "アクセス障害による調査漏れが隠蔽され、コーディネーターが欠損を「事実上の不在」と誤認してレポートの信頼性を損ないます。"
+      },
+      {
+        "id": "C",
+        "text": "1つのサブエージェントで一時的なタイムアウトが発生した時点で、他サブエージェントの実行も含めリサーチワークフロー全体を即座に中断します。",
+        "isCorrect": false,
+        "failureMechanism": "再試行で回復可能な一時障害に対して他サブエージェントの正常な調査成果まで破棄してしまい、耐障害性が著しく低下します。"
+      },
+      {
+        "id": "D",
+        "text": "0 件一致は isError: false の有効な空結果として返し、タイムアウトは isError: true・errorCategory: \"transient\"・isRetryable: true の構造化エラーとして返します。サブエージェントは一時障害を局所的に再試行し、回復不能なら部分成果・試行済みクエリ・失敗理由をコーディネーターへ伝播します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】アクセス障害と有効な空結果を明確に分離し、サブエージェント側で一時障害の局所回復を試みたうえで、未回復時のみ構造化された失敗文脈と部分成果をコーディネーターへ引き継ぐことで、誤記を防ぎつつ調査を継続できます。"
+      }
+    ],
+    "explanation": "タスク 2.2 では、アクセス障害（`isError: true` + `transient` / `isRetryable: true`）と有効な空結果（`isError: false`）の区別が不可欠です。またサブエージェントは一時障害を局所的に再試行し、回復できない場合のみ試行内容と部分結果をコーディネーターへ伝播させます。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["mcp", "structured-error", "empty-result", "error-propagation"]
+  },
+  {
+    "id": "ccaf-d2-007",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.3",
+    "scenario": "構造化データ抽出",
+    "source": "generated",
+    "multiSelect": true,
+    "difficulty": "standard",
+    "question": "請求書・契約書・領収書が混在する文書から構造化データを抽出するパイプラインを構築しています。第1ターンでは文書種別や発行日を特定するために必ず extract_metadata を実行し、第2ターンでは会話テキストだけで応答されるのを防ぎつつ、文書種別に応じた3つの抽出ツール（extract_invoice / extract_contract / extract_receipt）のいずれかを必ず呼び出させたいと考えています。各ターンに適切な tool_choice 設定の組み合わせはどれですか。（2つ選択してください）",
+    "choices": [
+      {
+        "id": "A",
+        "text": "第1ターンで tool_choice に {\"type\": \"tool\", \"name\": \"extract_metadata\"} を指定し、最初に必ずメタデータ抽出ツールを実行させる。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】特定のツール名を強制する tool_choice 指定により、後続処理の前提となるメタデータ抽出を決定論的に最初のターンで実行できます。"
+      },
+      {
+        "id": "B",
+        "text": "第1ターン・第2ターンともに tool_choice を \"auto\" に設定し、システムプロンプトで「必ずいずれかのツールを呼び出すこと」と強く指示する。",
+        "isCorrect": false,
+        "failureMechanism": "\"auto\" ではモデルがツールを呼ばずテキスト応答のみを返す可能性が残るため、プロンプト強調だけでは必須ツール呼び出しを決定論的に保証できません。"
+      },
+      {
+        "id": "C",
+        "text": "第2ターンで tool_choice に \"any\" を指定し、3つの文書種別別抽出ツールのいずれかを必ず呼び出させ、テキストのみの応答を防止する。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】複数スキーマから文書内容に応じて適切な1つを選びつつツール呼び出し自体を強制したい場合、tool_choice: \"any\" が決定論的に機能します。"
+      },
+      {
+        "id": "D",
+        "text": "第2ターンでは将来の拡張に備えて社内共通ツール 15 個を追加したうえで tool_choice を \"auto\" にし、モデルに最適なツールを自律判断させる。",
+        "isCorrect": false,
+        "failureMechanism": "無関係なツールを大量に混在させると選択精度が低下するうえ、\"auto\" ではテキスト応答への逸脱を防げません。"
+      }
+    ],
+    "explanation": "`tool_choice` の使い分けとして、特定ツールの先行実行を強制したいときは `{\"type\": \"tool\", \"name\": \"...\"}`、複数候補から必ずいずれかのツールを呼ばせたいときは `\"any\"` を使用します。`\"auto\"` はテキストのみ応答を許容するため、必須呼び出しの保証には適しません。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-choice", "structured-extraction", "deterministic-control"]
+  },
+  {
+    "id": "ccaf-d2-008",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.3",
+    "scenario": "マルチエージェントリサーチシステム",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "マルチエージェントリサーチシステムにおいて、レポート統合担当のサブエージェントは検索ツールを一切持っていないため、全体の 85% を占める「日付や数値の単純な事実確認」のためだけに毎回コーディネーターへ差し戻しが発生し、レイテンシが悪化しています。一方、コーディネーター側には 18 個のツールが登録されており、ツールの選択ミスが頻発しています。最も適切なツール配分の再設計はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "統合サブエージェントにも全 18 個のツール（ウェブ検索・データベース更新・ファイル操作を含む）を付与し、コーディネーターを経由せず完結できるようにします。",
+        "isCorrect": false,
+        "failureMechanism": "1エージェントに 18 個ものツールを渡すとツール選択精度が低下するうえ、統合担当に不要な権限まで与えることになり責務分離が崩れます。"
+      },
+      {
+        "id": "B",
+        "text": "各エージェントのツール数を役割に沿った 4〜5 個に絞り込み、統合サブエージェントには単純事実確認用のスコープ限定ツール verify_fact のみを付与し、残り 15% の深い調査は引き続きコーディネーター経由の委任を維持します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】ツール数を 4〜5 個に絞って選択信頼性を回復しつつ、高頻度（85%）の単純確認だけをスコープ限定ツールで直接解決させ、複雑な 15% の調査は専門サブエージェントへの委任に留めるバランスの取れた設計です。"
+      },
+      {
+        "id": "C",
+        "text": "統合サブエージェントには引き続きツールを与えず、コーディネーターの最大ターン数とタイムアウトだけを 3 倍に引き上げます。",
+        "isCorrect": false,
+        "failureMechanism": "85% の単純事実確認による往復ボトルネックも、コーディネーターの 18 ツール過多による誤選択も一切解決しません。"
+      },
+      {
+        "id": "D",
+        "text": "コーディネーターの 18 ツールはそのまま維持し、システムプロンプト内に全 18 ツールの詳細な利用規約を箇条書きで追記します。",
+        "isCorrect": false,
+        "failureMechanism": "過剰なツール数自体が選択精度低下とコンテキスト圧迫の原因であり、プロンプト肥大化は問題を悪化させます。"
+      }
+    ],
+    "explanation": "タスク 2.3 では、1エージェントあたりのツール数を役割に応じた 4〜5 個に制限することが重要です。また、統合エージェントが高頻度の単純確認で詰まる場合は全権限ではなく `verify_fact` のようなスコープ限定ツールだけを付与し、深い調査は委任を維持します。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["tool-scoping", "tool-count", "agent-specialization", "research-system"]
+  },
+  {
+    "id": "ccaf-d2-009",
+    "exam": "CCAR-F",
+    "domain": "D2",
+    "taskStatement": "2.4",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "社内 API 仕様を照会するカスタム MCP ツール get_api_contract をチーム共有の .mcp.json に追加しましたが、Claude Code がこの MCP ツールを無視して組み込みの Grep や Read で古いローカルファイルばかり探しに行ってしまいます。さらに、ある開発者が個人検証中の実験的 MCP サーバーも誤って .mcp.json にコミットしてしまい、他メンバーの環境で起動エラーが起きています。両方の問題を解決する最適な対応はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "組み込みの Grep と Read を完全に無効化し、すべての MCP サーバー設定を各開発者の ~/.claude.json のみに移行して .mcp.json は削除します。",
+        "isCorrect": false,
+        "failureMechanism": "組み込みツールの無効化は通常のコード探索・修正を妨げ、チーム共有サーバーまで ~/.claude.json に移すと再現性とチーム共有が失われます。"
+      },
+      {
+        "id": "B",
+        "text": "get_api_contract の説明文はそのままにし、実験的サーバーを .mcp.json の末尾へ移動してコメントで「個人用」と注記します。",
+        "isCorrect": false,
+        "failureMechanism": "MCP ツールの説明文を改善しない限り組み込みツール優先の傾向は変わらず、.mcp.json に個人用サーバーを残せば他メンバーの環境でも読み込まれてエラーが続きます。"
+      },
+      {
+        "id": "C",
+        "text": "社内 API 仕様取得をカスタム MCP ツールではなく Bash スクリプト実行に切り替え、実験的サーバーも含めて全サーバーを 1 つの設定ファイルで管理します。",
+        "isCorrect": false,
+        "failureMechanism": "MCP の構造化ツール統合の利点を放棄するうえ、共有設定と個人設定の混在という根本問題も残ります。"
+      },
+      {
+        "id": "D",
+        "text": "get_api_contract のツール説明文を拡充して「最新の正規 API 仕様はローカル検索ではなく本ツールで取得する」といった適用範囲と優先条件を明記し、個人検証用の実験的 MCP サーバーは .mcp.json から外して個人スコープの ~/.claude.json に分離します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】MCP ツールの説明文に能力と組み込みツールに対する優先条件を明示することで適切なツール選択を促しつつ、チーム共有（.mcp.json）と個人検証用（~/.claude.json）のスコープ分離により他メンバーへの影響も解消できます。"
+      }
+    ],
+    "explanation": "タスク 2.4 の要点として、エージェントが MCP ツールではなく組み込みツールを優先してしまう場合は MCP ツール側の説明文を強化して適用範囲を明示します。また設定スコープは、チーム共有は `.mcp.json`（環境変数展開を使用）、個人・実験用は `~/.claude.json` に明確に分離します。",
+    "relatedLectureId": "ccaf-lec-02-tools-and-mcp",
+    "tags": ["mcp-json", "user-scope-config", "mcp-tool-descriptions", "claude-code"]
   }
 ]

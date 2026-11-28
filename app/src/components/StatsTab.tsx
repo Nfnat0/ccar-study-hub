@@ -24,6 +24,10 @@ interface StatsTabProps {
   onExportJson: () => string;
   onImportJson: (text: string) => { ok: boolean; error?: string };
   onReset: () => void;
+  onJumpToTask: (domain: string, taskStatement: string) => void;
+  onJumpToQuestion: (questionId: string) => void;
+  onJumpToFlashcard: (cardId: string) => void;
+  onOpenLecture: (lectureId: string) => void;
 }
 
 type StatsView = 'mastery' | 'history';
@@ -40,6 +44,10 @@ export function StatsTab({
   onExportJson,
   onImportJson,
   onReset,
+  onJumpToTask,
+  onJumpToQuestion,
+  onJumpToFlashcard,
+  onOpenLecture,
 }: StatsTabProps) {
   const meta = EXAM_META[exam];
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -207,6 +215,9 @@ export function StatsTab({
           activityLog={activityLog}
           flashcards={flashcards}
           flashcardProgress={flashcardProgress}
+          onJumpToQuestion={onJumpToQuestion}
+          onJumpToFlashcard={onJumpToFlashcard}
+          onOpenLecture={onOpenLecture}
         />
       ) : (
         <>
@@ -337,16 +348,19 @@ export function StatsTab({
                     const rate = Math.round((t.correct / t.answered) * 100);
                     const isWeak = rate < 75;
                     return (
-                      <span
+                      <button
                         key={`${t.domain}-${t.task}`}
-                        className={`font-num text-xs font-semibold px-3 py-1 rounded-full border ${
+                        type="button"
+                        onClick={() => onJumpToTask(t.domain, t.task)}
+                        title="タップしてこのタスクの問題だけを演習"
+                        className={`pressable font-num text-xs font-semibold px-3 py-1.5 rounded-full border cursor-pointer ${
                           isWeak
                             ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
                             : 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
                         }`}
                       >
-                        Task {t.task} · {rate}%
-                      </span>
+                        Task {t.task} · {rate}% →
+                      </button>
                     );
                   })}
                 </div>

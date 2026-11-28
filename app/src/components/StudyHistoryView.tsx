@@ -17,6 +17,9 @@ interface StudyHistoryViewProps {
   activityLog: ActivityLogEntry[];
   flashcards: Flashcard[];
   flashcardProgress: Record<string, FlashcardProgress>;
+  onJumpToQuestion: (questionId: string) => void;
+  onJumpToFlashcard: (cardId: string) => void;
+  onOpenLecture: (lectureId: string) => void;
 }
 
 function toDateKey(ts: number): string {
@@ -46,6 +49,9 @@ export function StudyHistoryView({
   activityLog,
   flashcards,
   flashcardProgress,
+  onJumpToQuestion,
+  onJumpToFlashcard,
+  onOpenLecture,
 }: StudyHistoryViewProps) {
   const [typeFilter, setTypeFilter] = useState<'all' | ActivityType>('all');
 
@@ -341,33 +347,59 @@ export function StudyHistoryView({
                 </div>
 
                 <div className="studio-card rounded-2xl divide-y divide-[var(--border-subtle)] overflow-hidden">
-                  {group.items.map((entry) => (
-                    <div key={entry.id} className="p-3.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] min-w-0">
-                          {renderTypeIcon(entry.type)}
-                          <span className="font-num font-semibold">{formatTime(entry.timestamp)}</span>
-                          {entry.domain && (
-                            <span className="font-num font-bold text-[var(--ink-primary)]">
-                              · {entry.domain}
-                              {entry.taskStatement ? ` / ${entry.taskStatement}` : ''}
+                  {group.items.map((entry) => {
+                    const canJump =
+                      !!entry.itemId &&
+                      (entry.type === 'question' ||
+                        entry.type === 'flashcard' ||
+                        entry.type === 'lecture');
+                    const handleClick = () => {
+                      if (!entry.itemId) return;
+                      if (entry.type === 'question') onJumpToQuestion(entry.itemId);
+                      else if (entry.type === 'flashcard') onJumpToFlashcard(entry.itemId);
+                      else if (entry.type === 'lecture') onOpenLecture(entry.itemId);
+                    };
+
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        disabled={!canJump}
+                        onClick={handleClick}
+                        className={`w-full text-left p-3.5 space-y-1.5 transition-colors ${
+                          canJump
+                            ? 'hover:bg-[var(--bg-subtle)]/50 cursor-pointer'
+                            : 'cursor-default'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] min-w-0">
+                            {renderTypeIcon(entry.type)}
+                            <span className="font-num font-semibold">
+                              {formatTime(entry.timestamp)}
                             </span>
-                          )}
+                            {entry.domain && (
+                              <span className="font-num font-bold text-[var(--ink-primary)]">
+                                · {entry.domain}
+                                {entry.taskStatement ? ` / ${entry.taskStatement}` : ''}
+                              </span>
+                            )}
+                          </div>
+                          {renderBadge(entry)}
                         </div>
-                        {renderBadge(entry)}
-                      </div>
 
-                      <p className="text-[13px] font-medium text-[var(--ink-primary)] line-clamp-2 leading-relaxed">
-                        <InlineCodeText text={entry.title} />
-                      </p>
-
-                      {entry.detail && (
-                        <p className="font-num text-[11px] text-[var(--ink-secondary)]">
-                          {entry.detail}
+                        <p className="text-[13px] font-medium text-[var(--ink-primary)] line-clamp-2 leading-relaxed">
+                          <InlineCodeText text={entry.title} />
                         </p>
-                      )}
-                    </div>
-                  ))}
+
+                        {entry.detail && (
+                          <p className="font-num text-[11px] text-[var(--ink-secondary)]">
+                            {entry.detail}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}

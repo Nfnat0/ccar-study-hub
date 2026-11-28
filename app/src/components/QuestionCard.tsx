@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Strikethrough,
   XCircle,
 } from 'lucide-react';
 import type { Question, QuestionProgress } from '../types';
@@ -25,6 +26,15 @@ interface QuestionCardProps {
   examMode?: boolean;
   externalSelectedIds?: string[];
   onExamSelectChange?: (selectedIds: string[]) => void;
+  /** Optional override for flag state (e.g., per-session mock review flag) */
+  flagOverride?: boolean;
+  flagLabel?: string;
+}
+
+function isTypingElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
 export function QuestionCard({
@@ -41,15 +51,19 @@ export function QuestionCard({
   examMode = false,
   externalSelectedIds,
   onExamSelectChange,
+  flagOverride,
+  flagLabel,
 }: QuestionCardProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>(externalSelectedIds ?? []);
   const [submitted, setSubmitted] = useState(false);
+  const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
 
   const requiredCount = question.choices.filter((c) => c.isCorrect).length;
 
   useEffect(() => {
     setSelectedIds(externalSelectedIds ?? []);
     setSubmitted(false);
+    setEliminatedIds([]);
   }, [question.id, externalSelectedIds]);
 
   const checkIsCorrect = (picked: string[]): boolean => {
@@ -66,6 +80,11 @@ export function QuestionCard({
 
   const handleChoiceTap = (choiceId: string) => {
     if (!examMode && submitted) return;
+
+    // Selecting an eliminated choice un-eliminates it automatically
+    if (eliminatedIds.includes(choiceId)) {
+      setEliminatedIds((prev) => prev.filter((id) => id !== choiceId));
+    }
 
     if (!question.multiSelect) {
       const next = [choiceId];
@@ -89,14 +108,59 @@ export function QuestionCard({
     }
   };
 
+  const toggleEliminate = (choiceId: string) => {
+    if (!examMode && submitted) return;
+    setEliminatedIds((prev) =>
+      prev.includes(choiceId) ? prev.filter((id) => id !== choiceId) : [...prev, choiceId]
+    );
+  };
+
   const handleMultiSubmit = () => {
     if (selectedIds.length === 0 || submitted) return;
     setSubmitted(true);
     onAnswer(selectedIds, checkIsCorrect(selectedIds));
   };
 
+  // PC Keyboard shortcuts: 1-4 / A-D select choice, Enter submits/advances, F toggles flag
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingElement(e.target)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'f') {
+        e.preventDefault();
+        onToggleFlag();
+        return;
+      }
+
+      if (key === 'enter') {
+        if (!examMode && question.multiSelect && !submitted && selectedIds.length > 0) {
+          e.preventDefault();
+          handleMultiSubmit();
+        } else if (!examMode && submitted && onNext) {
+          e.preventDefault();
+          onNext();
+        }
+        return;
+      }
+
+      const numIdx = ['1', '2', '3', '4', '5'].indexOf(key);
+      const letterIdx = ['a', 'b', 'c', 'd', 'e'].indexOf(key);
+      const idx = numIdx >= 0 ? numIdx : letterIdx;
+      if (idx >= 0 && idx < question.choices.length && (examMode || !submitted)) {
+        e.preventDefault();
+        handleChoiceTap(question.choices[idx].id);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question, submitted, examMode, selectedIds, eliminatedIds, onNext, onToggleFlag]);
+
   const isCorrect = submitted ? checkIsCorrect(selectedIds) : false;
-  const isFlagged = progress?.flagged ?? false;
+  const isFlagged = flagOverride !== undefined ? flagOverride : (progress?.flagged ?? false);
+  const resolvedFlagLabel = flagLabel ?? (isFlagged ? '要復習済' : '要復習');
 
   return (
     <div className="space-y-3">
@@ -128,11 +192,8 @@ export function QuestionCard({
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
               }`}
             >
-              <Bookmark
-                className="w-3.5 h-3.5"
-                fill={isFlagged ? 'currentColor' : 'none'}
-              />
-              <span>{isFlagged ? '要復習済' : '要復習'}</span>
+              <Bookmark className="w-3.5 h-3.5" fill={isFlagged ? 'currentColor' : 'none'} />
+              <span>{resolvedFlagLabel}</span>
             </button>
           </div>
         </div>
@@ -141,7 +202,9 @@ export function QuestionCard({
           <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
             <div
               className="h-full rounded-full bg-[var(--accent)] transition-all duration-300 ease-out"
-              style={{ width: `${Math.max(4, Math.min(100, Math.round(progressRatio * 100)))}%` }}
+              style={{
+                width: `${Math.max(4, Math.min(100, Math.round(progressRatio * 100)))}%`,
+              }}
             />
           </div>
         )}
@@ -183,6 +246,7 @@ export function QuestionCard({
           <div className="space-y-3">
             {question.choices.map((choice) => {
               const isPicked = selectedIds.includes(choice.id);
+              const isEliminated = !submitted && eliminatedIds.includes(choice.id);
 
               let containerClass =
                 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]';
@@ -210,9 +274,11 @@ export function QuestionCard({
               return (
                 <div
                   key={choice.id}
-                  className={`relative border rounded-2xl transition-colors ${containerClass}`}
+                  className={`relative border rounded-2xl transition-colors ${containerClass} ${
+                    isEliminated ? 'opacity-50' : ''
+                  }`}
                 >
-                  {/* Floating Correct Pill Badge matching Approved Concept */}
+                  {/* Floating Correct Pill Badge */}
                   {submitted && !examMode && choice.isCorrect && (
                     <span className="absolute -top-2.5 right-3.5 px-2.5 py-0.5 rounded-full bg-[var(--correct)] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs">
                       <span>正解</span>
@@ -220,26 +286,50 @@ export function QuestionCard({
                     </span>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => handleChoiceTap(choice.id)}
-                    disabled={!examMode && submitted}
-                    className="pressable w-full text-left px-4 py-3.5 min-h-[54px] flex items-start gap-3 cursor-pointer disabled:cursor-default"
-                  >
-                    <span
-                      className={`font-num shrink-0 w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center mt-0.5 ${badgeClass}`}
+                  <div className="flex items-start">
+                    <button
+                      type="button"
+                      onClick={() => handleChoiceTap(choice.id)}
+                      disabled={!examMode && submitted}
+                      className="pressable flex-1 text-left pl-4 pr-2 py-3.5 min-h-[54px] flex items-start gap-3 cursor-pointer disabled:cursor-default"
                     >
-                      {choice.id}
-                    </span>
-                    <span className="text-[14px] leading-[1.68] text-[var(--ink-primary)] flex-1">
-                      <InlineCodeText text={choice.text} />
-                    </span>
-                    {submitted && isPicked && !choice.isCorrect && (
-                      <XCircle className="w-5 h-5 text-[var(--wrong)] shrink-0 mt-0.5" />
-                    )}
-                  </button>
+                      <span
+                        className={`font-num shrink-0 w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center mt-0.5 ${badgeClass}`}
+                      >
+                        {choice.id}
+                      </span>
+                      <span
+                        className={`text-[14px] leading-[1.68] text-[var(--ink-primary)] flex-1 ${
+                          isEliminated ? 'line-through decoration-[var(--ink-muted)]' : ''
+                        }`}
+                      >
+                        <InlineCodeText text={choice.text} />
+                      </span>
+                      {submitted && isPicked && !choice.isCorrect && (
+                        <XCircle className="w-5 h-5 text-[var(--wrong)] shrink-0 mt-0.5" />
+                      )}
+                    </button>
 
-                  {/* Failure Mechanism / Architectural Rationale (Editorial Red-Pen Callout) */}
+                    {/* Strike-through (消去法) toggle before submission */}
+                    {(examMode || !submitted) && (
+                      <button
+                        type="button"
+                        onClick={() => toggleEliminate(choice.id)}
+                        aria-label={`選択肢 ${choice.id} を消去法で${isEliminated ? '戻す' : '取り消す'}`}
+                        aria-pressed={isEliminated}
+                        title={isEliminated ? '取り消し線を解除' : '消去法で取り消し線'}
+                        className={`pressable shrink-0 mt-2.5 mr-2.5 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${
+                          isEliminated
+                            ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)]'
+                            : 'text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        <Strikethrough className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Failure Mechanism / Architectural Rationale */}
                   {submitted && !examMode && (
                     <div className="px-4 pb-4 animate-reveal">
                       <div
@@ -275,6 +365,11 @@ export function QuestionCard({
             })}
           </div>
 
+          {/* Subtle PC keyboard hint */}
+          <p className="hidden sm:block mt-3 text-[11px] text-[var(--ink-muted)] text-right">
+            ショートカット: 1〜4で選択 · Enterで次へ · Fでフラグ
+          </p>
+
           {/* Multi-select submit button */}
           {question.multiSelect && !submitted && !examMode && (
             <button
@@ -290,7 +385,6 @@ export function QuestionCard({
           {/* Editorial Result + Core Design Callout */}
           {submitted && !examMode && (
             <div className="mt-5 space-y-3.5 animate-reveal">
-              {/* Verdict Strip */}
               <div
                 className={`px-4 py-3 rounded-xl border flex items-center justify-between gap-2 ${
                   isCorrect
@@ -323,12 +417,9 @@ export function QuestionCard({
                 </span>
               </div>
 
-              {/* 設計の核心 Card */}
               <div className="p-4 rounded-2xl bg-[var(--bg-subtle)]/75 border border-[var(--border-subtle)] space-y-3">
                 <div>
-                  <h3 className="text-xs font-bold text-[var(--ink-primary)] mb-1.5">
-                    設計の核心
-                  </h3>
+                  <h3 className="text-xs font-bold text-[var(--ink-primary)] mb-1.5">設計の核心</h3>
                   <p className="text-[13.5px] leading-[1.72] text-[var(--ink-secondary)]">
                     <InlineCodeText text={question.explanation} />
                   </p>

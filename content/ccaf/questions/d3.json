@@ -118,5 +118,285 @@
     "explanation": "不慣れな領域では実装前にインタビューパターンで設計論点を引き出し、文章説明でブレる変換要件には2〜3個の具体的な入出力例とテスト駆動の反復を適用するのが効果的です。",
     "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
     "tags": ["iterative-refinement", "test-driven", "interview-pattern", "examples"]
+  },
+  {
+    "id": "ccaf-d3-004",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.1",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "大規模なモノレポで、ルートの CLAUDE.md にバックエンド API 設計指針、フロントエンド UI 規約、インフラ運用手順、さらに詳細なアーキテクチャ設計書の内容まですべて直接貼り付けた結果、ファイルが肥大化してメンテナンスが破綻し、無関係なタスクでも毎回大量のコンテキストを消費するようになりました。CLAUDE.md の階層と構成を最適化するための最も適切な改善策はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "ルートの CLAUDE.md にはリポジトリ共通の簡潔な規約のみを残し、詳細な設計ドキュメントは @import 構文で外部 Markdown を参照しつつ、特定ディレクトリ配下のみに適用される規約は該当サブディレクトリの CLAUDE.md へ分離します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】ルート CLAUDE.md を最小限の共通規約に保ち、@import によるモジュール化とサブディレクトリ CLAUDE.md へのスコープ分離を組み合わせることで、保守性とコンテキスト効率を両立できます。"
+      },
+      {
+        "id": "B",
+        "text": "ルートの CLAUDE.md を完全に削除し、各開発者が自分の担当領域の規約だけを ~/.claude/CLAUDE.md に記載する運用に切り替えます。",
+        "isCorrect": false,
+        "failureMechanism": "~/.claude/CLAUDE.md は個人用ユーザースコープであり Git 管理されないため、チーム全体の規約共有や新メンバーへの自動適用ができなくなります。"
+      },
+      {
+        "id": "C",
+        "text": "ルート CLAUDE.md の内容はそのまま維持し、セッション開始時に毎回「現在のタスクに関係ないセクションは無視してください」とプロンプトで指示します。",
+        "isCorrect": false,
+        "failureMechanism": "不要なセクションもすでにコンテキストウィンドウへ読み込まれており、自然言語の無視指示ではコンテキスト消費の削減にも保守性の改善にもなりません。"
+      },
+      {
+        "id": "D",
+        "text": "すべての規約を 1 つの巨大ファイルに置いたまま、開発者が作業ディレクトリを移動するたびに手動で該当箇所だけを残すよう CLAUDE.md を書き換えてコミットしない運用にします。",
+        "isCorrect": false,
+        "failureMechanism": "手動編集の運用は人的ミスや誤コミットを招き、Claude Code が標準で備えている階層読み込みや @import の仕組みを活かせません。"
+      }
+    ],
+    "explanation": "肥大化したルート `CLAUDE.md` は `@import` 構文で外部ドキュメントをモジュール参照し、特定ディレクトリ固有の規約はサブディレクトリの `CLAUDE.md`（または `.claude/rules/`）へ分離することで、保守性とコンテキスト効率を高められます。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-md", "import", "config-hierarchy", "context-efficiency"]
+  },
+  {
+    "id": "ccaf-d3-005",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.2",
+    "scenario": "Claudeによる開発者の生産性向上",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "チームでリリース前に実行する「破壊的変更チェックとリリースノート生成」の定型ワークフローを整備したいと考えています。この手順は日常のコーディングでは不要なため毎回コンテキストを消費させたくなく、呼び出し時には対象バージョン番号の入力を促したいです。また、1人のリードエンジニアだけ社内向けの追加項目を含む個人用バリアントを使いたいと考えています。最も適切な構成はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "チーム共有の手順はリポジトリ内の .claude/skills/release-check/SKILL.md に配置して argument-hint フロントマターで対象バージョンの入力を促し、リードエンジニアの個人用バリアントは ~/.claude/skills/ に別名で配置します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】タスク固有ワークフローを .claude/skills/ の Skill として定義することでオンデマンド起動となり常時コンテキストを消費せず、argument-hint で必須引数を誘導でき、個人バリアントも ~/.claude/skills/ に安全に分離できます。"
+      },
+      {
+        "id": "B",
+        "text": "リリースチェックの全手順をルートの CLAUDE.md に記載して常時読み込みさせ、リードエンジニアの個人用手順も同じルート CLAUDE.md に名前付きセクションとして追記します。",
+        "isCorrect": false,
+        "failureMechanism": "CLAUDE.md は常時適用される規約向けであり、オンデマンドの定型手順や個人用バリアントを混在させると全メンバーの日常セッションで不要なコンテキストを消費します。"
+      },
+      {
+        "id": "C",
+        "text": "チーム共有の Skill を ~/.claude/skills/ に作成し、リードエンジニアの個人用バリアントだけをリポジトリの .claude/skills/ にコミットします。",
+        "isCorrect": false,
+        "failureMechanism": "プロジェクトスコープ（.claude/skills/）とユーザースコープ（~/.claude/skills/）の役割が逆転しており、チーム共有手順が Git 管理されず個人用手順が全員に配布されてしまいます。"
+      },
+      {
+        "id": "D",
+        "text": "リリースチェックを .claude/rules/release.md に paths 指定なしで配置し、引数チェックは本文中に「バージョンが未指定なら推測して進めてください」と記述します。",
+        "isCorrect": false,
+        "failureMechanism": ".claude/rules/ は規約適用向けでありオンデマンド実行のワークフローには不向きです。また対象バージョンを推測させると誤ったリリースノート生成につながります。"
+      }
+    ],
+    "explanation": "常時適用する規約は `CLAUDE.md`、オンデマンドで呼び出すタスク固有ワークフローは `.claude/skills/<name>/SKILL.md` に配置します。`argument-hint` で必須パラメーター入力を促し、個人用カスタムは `~/.claude/skills/` に別名で切り分けます。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["skills", "argument-hint", "slash-commands", "user-scope"]
+  },
+  {
+    "id": "ccaf-d3-006",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.3",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "TypeScript のモノレポでは、テストファイル（*.test.tsx）が各機能ディレクトリのコンポーネント横にコロケーション配置されており、さらに API ハンドラーは src/api/ 配下の深い階層に散在しています。テスト記述規約と API エラーハンドリング規約をそれぞれ対象ファイル編集時だけ自動的に適用したい場合、最も適切な設定方法はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": ".claude/rules/ 配下にルール別の Markdown ファイルを作成し、YAML フロントマターの paths に [\"**/*.test.tsx\"] や [\"src/api/**/*\"] のような glob パターンを指定します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】.claude/rules/ と YAML フロントマターの paths glob 指定により、複数ディレクトリに散在するファイル群に対して対象ファイル編集時のみ的確に規約を自動適用できます。"
+      },
+      {
+        "id": "B",
+        "text": "*.test.tsx が存在するすべての機能ディレクトリに同一内容のサブディレクトリ CLAUDE.md を複製配置します。",
+        "isCorrect": false,
+        "failureMechanism": "散在する多数ディレクトリへサブディレクトリ CLAUDE.md を複製すると保守不能な重複が発生し、新規ディレクトリ追加時の適用漏れも防げません。"
+      },
+      {
+        "id": "C",
+        "text": "テスト規約と API 規約をどちらもルートの CLAUDE.md に記載し、関係のないスタイルシートや設定ファイルを編集するときも常に読み込ませます。",
+        "isCorrect": false,
+        "failureMechanism": "特定パスのファイルにしか関係しない詳細規約をルート CLAUDE.md に常時ロードすると、コンテキストを浪費し無関係なルールによるノイズが増えます。"
+      },
+      {
+        "id": "D",
+        "text": "規約は .claude/skills/ に置いておき、開発者が *.test.tsx を編集するたびに毎回手動でスラッシュコマンドを呼び出す運用を徹底します。",
+        "isCorrect": false,
+        "failureMechanism": "ファイル種別に応じた規約適用を手動のオンデマンド呼び出しに依存させると呼び忘れが起き、自動適用という要件を満たせません。"
+      }
+    ],
+    "explanation": "複数ディレクトリに散在するファイル群（例：`**/*.test.tsx` や `src/api/**/*`）への条件付き規約適用には、サブディレクトリ `CLAUDE.md` ではなく `.claude/rules/*.md` の YAML フロントマター `paths` glob 指定を使用します。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["claude-rules", "paths-glob", "path-specific-rules", "monorepo"]
+  },
+  {
+    "id": "ccaf-d3-007",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.4",
+    "scenario": "Claudeによる開発者の生産性向上",
+    "source": "generated",
+    "multiSelect": true,
+    "difficulty": "standard",
+    "question": "開発チームは Claude Code で性質の異なる2つのタスクを進めています。\n・タスク1：50ファイル以上にまたがる認証・セッション管理モジュールのアーキテクチャ刷新（複数の移行アプローチの比較と影響調査が必要）\n・タスク2：スタックトレースで行番号と原因が明確に特定されている単一ファイル内の null 参照バグ修正\nこれらのタスクに対するワークフロー判断として最も適切なものを2つ選択してください。（2つ選択してください）",
+    "choices": [
+      {
+        "id": "A",
+        "text": "タスク1ではプランモードを使用し、広範なコードベース調査を Explore サブエージェントに委譲してメインコンテキストの消費を抑えながら移行計画を合意したうえで実装に移ります。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】多ファイルにまたがり設計判断を要するタスクではプランモードで方針を固め、Explore サブエージェントで調査出力を分離することでメインのコンテキスト品質と設計精度を守れます。"
+      },
+      {
+        "id": "B",
+        "text": "タスク2ではスコープと修正箇所が明確なため、プランモードを挟まず直接実行で迅速に修正とテスト検証を行います。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】スタックトレースで原因と変更範囲が単一ファイルに限定されている明確なバグ修正では、直接実行が過剰な計画オーバーヘッドを避ける最適解です。"
+      },
+      {
+        "id": "C",
+        "text": "タスク1とタスク2の両方で、最初から直接実行を選び、関連する50ファイルすべてをメインセッションに読み込んで一気に書き換えます。",
+        "isCorrect": false,
+        "failureMechanism": "大規模なアーキテクチャ刷新を計画なしに直接実行し大量ファイルをメイン会話に読み込むと、コンテキストが枯渇し手戻りや不整合な変更が発生します。"
+      },
+      {
+        "id": "D",
+        "text": "品質を均一化するため、1行の明確なバグ修正であるタスク2でも必ずプランモードに入り、複数の代替アーキテクチャ案を比較レビューしてから修正します。",
+        "isCorrect": false,
+        "failureMechanism": "スコープが明確な単一ファイル修正にプランモードを強制すると開発速度を不要に低下させ、プランモードの適切な使い分けに反します。"
+      }
+    ],
+    "explanation": "複数ファイルにまたがる大規模変更や設計判断を伴うタスクでは**プランモード**と `Explore` サブエージェントによるコンテキスト保護が有効です。一方、スタックトレースが明確な単一ファイル修正などスコープが明確な変更は**直接実行**が適しています。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["plan-mode", "direct-execution", "explore-subagent", "workflow-selection"]
+  },
+  {
+    "id": "ccaf-d3-008",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.5",
+    "scenario": "Claude Codeによるコード生成",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "請求計算モジュールのリファクタリング中、端数切り捨てと非課税品目の扱いを文章で説明しても Claude Code の実装が意図と微妙に食い違います。さらにレビューで「割引適用順が税率判定に影響する」相互に関連した2つの不具合と、それとは全く無関係な「CSV エクスポートのヘッダー誤字」が見つかりました。最も効果的な修正の進め方はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "端数処理と非課税条件について2〜3個の具体的な入出力例を提示して仕様の曖昧さを解消し、相互に影響する割引と税率の2つの不具合は1つの詳細なメッセージでまとめて修正させたうえで、無関係な CSV ヘッダー誤字は別の独立した修正として順番に扱います。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】文章説明で解釈がぶれる変換要件は具体的な入出力例で明確化し、相互依存する不具合は1メッセージで整合的に修正、独立した不具合は分離して順番に対処することで手戻りを最小化できます。"
+      },
+      {
+        "id": "B",
+        "text": "割引適用順の不具合と税率判定の不具合を別々の無関係なターンに分けて個別修正し、端数処理については入出力例を出さずに文章表現だけを言い換えて再試行します。",
+        "isCorrect": false,
+        "failureMechanism": "相互に依存する不具合を分断して修正すると片方の修正がもう片方を壊しやすく、散文の言い換えだけでは変換ルールの解釈揺れを根本解消できません。"
+      },
+      {
+        "id": "C",
+        "text": "端数処理、割引、税率、CSV ヘッダー誤字に加え、将来予定している別機能の設計案まですべて1つの長大なプロンプトに詰め込んで一度に書き換えさせます。",
+        "isCorrect": false,
+        "failureMechanism": "無関係な修正や別機能の設計まで混在させると変更範囲が過大になり、検証・レビューや切り戻しが困難になります。"
+      },
+      {
+        "id": "D",
+        "text": "割引と税率の不具合を放置したままテストのアサーション側を現在の出力に合わせて書き換え、全テストが緑になる状態を優先します。",
+        "isCorrect": false,
+        "failureMechanism": "テストを誤った実装に合わせると欠陥を隠蔽する結果となり、テスト駆動の反復改良の目的を完全に損ないます。"
+      }
+    ],
+    "explanation": "文章で解釈がぶれるデータ変換・計算要件には**2〜3個の具体的な入出力例**が効果的です。また、相互に影響する複数の問題は1つの詳細なメッセージでまとめて提示し、独立した問題は順番に分けて修正します。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["iterative-refinement", "concrete-examples", "issue-grouping", "refactoring"]
+  },
+  {
+    "id": "ccaf-d3-009",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.6",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "standard",
+    "question": "CI パイプラインに Claude Code を組み込んでプルリクエストの自動セキュリティレビューを実行したところ、2つの問題が発生しました。(1) パイプライン上で対話入力待ちになってジョブがタイムアウトする、(2) 自由形式の Markdown が返るため後続の PR コメント投稿スクリプトが JSON パースに失敗する。最も適切な解決策はどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "-p（--print）フラグで非対話モード実行し、--output-format json と --json-schema を併用して指定スキーマ準拠の構造化 JSON を出力させます。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】-p（--print）で対話待ちハングを防ぎ、--output-format json と --json-schema で出力形式を決定論的にスキーマへ制約することで、CI 後続処理との安定した連携を実現できます。"
+      },
+      {
+        "id": "B",
+        "text": "対話モードのまま起動し、パイプライン側で標準入力に改行文字を送り続けながら、出力された Markdown を正規表現で切り出して JSON へ変換します。",
+        "isCorrect": false,
+        "failureMechanism": "対話モードへの擬似入力は予測不能なハングを招き、自由形式 Markdown の正規表現パースは出力表現の揺れで容易に破綻します。"
+      },
+      {
+        "id": "C",
+        "text": "-p フラグだけを付け、プロンプト末尾に「必ず JSON だけを返して Markdown のコードフェンスは付けないでください」と書いてスキーマ指定は省略します。",
+        "isCorrect": false,
+        "failureMechanism": "-p でハングは防げても、--output-format json や --json-schema を使わないプロンプト依存の制約ではフィールド欠落や形式崩れを決定論的に防げません。"
+      },
+      {
+        "id": "D",
+        "text": "CI での自動レビューは諦め、すべての PR について開発者がローカルの対話セッションで手動実行した結果をコピー＆ペーストする運用に変更します。",
+        "isCorrect": false,
+        "failureMechanism": "CI/CD 統合用の非対話フラグと構造化出力オプションが標準提供されているにもかかわらず手動運用へ退行させるのは不適切です。"
+      }
+    ],
+    "explanation": "CI/CD パイプラインで Claude Code を安定実行するには、`-p`（`--print`）フラグで非対話実行し、`--output-format json` と `--json-schema` を組み合わせて後続自動化スクリプトが確実に処理できる構造化出力を強制します。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["ci-cd", "print-flag", "output-format-json", "json-schema"]
+  },
+  {
+    "id": "ccaf-d3-010",
+    "exam": "CCAR-F",
+    "domain": "D3",
+    "taskStatement": "3.6",
+    "scenario": "継続的インテグレーションのためのClaude Code",
+    "source": "generated",
+    "multiSelect": false,
+    "difficulty": "advanced",
+    "question": "CI パイプラインで Claude Code による PR 自動レビューとテスト自動生成を運用していますが、以下の3つの課題が顕在化しています。\n1. コードを生成した同一セッションに自己レビューさせているため、前提の思い込みによるバグを見逃す\n2. PR に追加コミットをプッシュするたびに、すでに指摘済みの項目について重複コメントが大量投稿される\n3. 自動生成されたテストが既存テストと重複し、チームのフィクスチャ規約にも従っていない\nこれら3つの課題を一括で改善する設計として最も適切なものはどれですか。",
+    "choices": [
+      {
+        "id": "A",
+        "text": "レビューはコード生成セッションとは独立した別インスタンスで実行し、再レビュー時は以前の指摘事項をコンテキストに渡して重複コメントを防ぎ、テスト生成時には既存テストとテスト標準・フィクスチャ規約を記載した CLAUDE.md をコンテキストに提供します。",
+        "isCorrect": true,
+        "failureMechanism": "【最適解】独立したレビュー用インスタンスで生成側のバイアスを断ち、過去の指摘事項の引き継ぎで重複コメントを抑制し、既存テストと CLAUDE.md の提供によって重複や規約違反のない高品質なテスト生成を実現できます。"
+      },
+      {
+        "id": "B",
+        "text": "生成した同一セッションのまま末尾に「厳しく自己批判してください」と追記し、再レビュー時は毎回過去の PR コメントを全削除してから再投稿し、テスト生成では既存テストを一切見せずに新規作成させます。",
+        "isCorrect": false,
+        "failureMechanism": "同一セッションの自己レビューでは生成時の推論バイアスが残り、過去コメントの削除は議論履歴を失わせます。また既存テストを渡さないと重複・低価値テストが量産されます。"
+      },
+      {
+        "id": "C",
+        "text": "レビューとテスト生成をすべて単一の巨大なプロンプトに統合して1回の実行で終わらせ、再レビューは初回コミット以降スキップする設定にします。",
+        "isCorrect": false,
+        "failureMechanism": "生成とレビューを同一コンテキストに統合すると独立性が失われ、追加コミット時の再レビューをスキップすると修正時に混入した新規バグを検出できません。"
+      },
+      {
+        "id": "D",
+        "text": "CLAUDE.md はテスト生成時のノイズになるため CI 環境では無効化し、レビューの重複コメントは人間が手動で非表示にする運用ルールを定めます。",
+        "isCorrect": false,
+        "failureMechanism": "CLAUDE.md のテスト標準・フィクスチャ規約を無効化すると規約違反テストが増え、重複コメントを手動掃除する運用は CI 自動化の価値を損ないます。"
+      }
+    ],
+    "explanation": "CI/CD での品質担保では、(1) 生成側とは**独立したレビュー用インスタンス**でレビューする、(2) 再レビュー時は**以前の指摘事項をコンテキストに含めて**重複コメントを防ぐ、(3) テスト生成時は**既存テストと `CLAUDE.md`**（テスト標準・フィクスチャ規約）を渡す、の3点が重要です。",
+    "relatedLectureId": "ccaf-lec-03-claude-code-workflows",
+    "tags": ["ci-cd", "independent-review", "duplicate-prevention", "test-generation"]
   }
 ]

@@ -7,7 +7,7 @@ import {
   RotateCw,
   Sun,
 } from 'lucide-react';
-import type { ExamId, TabId } from './types';
+import type { ExamId, JumpTarget, TabId } from './types';
 import {
   getFlashcardsByExam,
   getLecturesByExam,
@@ -52,6 +52,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('practice');
   const [selectedLectureId, setSelectedLectureId] = useState<string | null>(null);
   const [lectureReturnTab, setLectureReturnTab] = useState<TabId | null>(null);
+  const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null);
 
   const { theme, toggleTheme } = useTheme();
 
@@ -60,11 +61,13 @@ export default function App() {
     readLectureIds,
     flashcardProgress,
     activityLog,
+    dailyGoal,
     recordAnswer,
     recordFlashcardReview,
     recordMockResult,
     toggleFlag,
     toggleLectureRead,
+    setDailyGoal,
     exportStudyLog,
     importStudyLog,
     resetAll,
@@ -98,6 +101,25 @@ export default function App() {
     setExam(nextExam);
     setSelectedLectureId(null);
     setLectureReturnTab(null);
+    setJumpTarget(null);
+  };
+
+  const handleJumpToTask = (domain: string, taskStatement: string) => {
+    setJumpTarget({ type: 'task', domain, taskStatement, nonce: Date.now() });
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpToQuestion = (questionId: string) => {
+    setJumpTarget({ type: 'question', questionId, nonce: Date.now() });
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpToFlashcard = (cardId: string) => {
+    setJumpTarget({ type: 'flashcard', cardId, nonce: Date.now() });
+    setActiveTab('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const tabs: Array<{
@@ -177,6 +199,11 @@ export default function App() {
             flashcards={flashcards}
             progress={progress}
             flashcardProgress={flashcardProgress}
+            activityLog={activityLog}
+            dailyGoal={dailyGoal}
+            jumpTarget={jumpTarget}
+            onClearJumpTarget={() => setJumpTarget(null)}
+            onSetDailyGoal={setDailyGoal}
             onRecordAnswer={recordAnswer}
             onRecordFlashcardReview={recordFlashcardReview}
             onRecordMockResult={recordMockResult}
@@ -239,6 +266,10 @@ export default function App() {
             onExportJson={() => exportStudyLog(exam, questions)}
             onImportJson={importStudyLog}
             onReset={resetAll}
+            onJumpToTask={handleJumpToTask}
+            onJumpToQuestion={handleJumpToQuestion}
+            onJumpToFlashcard={handleJumpToFlashcard}
+            onOpenLecture={handleOpenLectureFromQuestion}
           />
         )}
       </main>

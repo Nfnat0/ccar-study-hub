@@ -28,6 +28,7 @@ const EMPTY_STORE: StudyStoreData = {
   readLectureIds: {},
   flashcardProgress: {},
   activityLog: [],
+  dailyGoal: 10,
 };
 
 function makeLogId(): string {
@@ -51,6 +52,8 @@ function loadStore(): StudyStoreData {
           ? parsed.flashcardProgress
           : {},
       activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
+      dailyGoal:
+        typeof parsed.dailyGoal === 'number' && parsed.dailyGoal >= 1 ? parsed.dailyGoal : 10,
     };
   } catch {
     return EMPTY_STORE;
@@ -325,6 +328,13 @@ export function useStudyStore() {
     }
   }, []);
 
+  const setDailyGoal = useCallback((goal: number) => {
+    setStore((prev) => ({
+      ...prev,
+      dailyGoal: Math.max(1, Math.min(100, Math.round(goal))),
+    }));
+  }, []);
+
   const resetAll = useCallback(() => {
     setStore(EMPTY_STORE);
   }, []);
@@ -334,11 +344,13 @@ export function useStudyStore() {
     readLectureIds: store.readLectureIds,
     flashcardProgress: store.flashcardProgress,
     activityLog: store.activityLog,
+    dailyGoal: store.dailyGoal ?? 10,
     recordAnswer,
     recordFlashcardReview,
     recordMockResult,
     toggleFlag,
     toggleLectureRead,
+    setDailyGoal,
     exportStudyLog,
     importStudyLog,
     resetAll,

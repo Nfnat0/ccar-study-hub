@@ -5,17 +5,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Grid2x2,
   Layers,
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
+  Target,
   Timer,
+  X,
   XCircle,
 } from 'lucide-react';
 import type {
+  ActivityLogEntry,
   ExamId,
   Flashcard,
   FlashcardProgress,
+  JumpTarget,
   Question,
   QuestionProgress,
 } from '../types';
@@ -30,6 +36,11 @@ interface PracticeTabProps {
   flashcards: Flashcard[];
   progress: Record<string, QuestionProgress>;
   flashcardProgress: Record<string, FlashcardProgress>;
+  activityLog: ActivityLogEntry[];
+  dailyGoal: number;
+  jumpTarget: JumpTarget | null;
+  onClearJumpTarget: () => void;
+  onSetDailyGoal: (goal: number) => void;
   onRecordAnswer: (
     questionId: string,
     selectedIds: string[],
@@ -51,10 +62,19 @@ interface PracticeTabProps {
 type PracticeMode = 'drill' | 'flashcards' | 'mock';
 type MockState = 'setup' | 'running' | 'finished';
 
+const GOAL_STEPS = [5, 10, 20, 30];
+
 function formatSeconds(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getTodayDateKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
 }
 
 export function PracticeTab({
@@ -63,6 +83,11 @@ export function PracticeTab({
   flashcards,
   progress,
   flashcardProgress,
+  activityLog,
+  dailyGoal,
+  jumpTarget,
+  onClearJumpTarget,
+  onSetDailyGoal,
   onRecordAnswer,
   onRecordFlashcardReview,
   onRecordMockResult,
@@ -75,10 +100,19 @@ export function PracticeTab({
   // Drill filters
   const [showFilters, setShowFilters] = useState(false);
   const [domainFilter, setDomainFilter] = useState<string>('ALL');
+  const [taskFilter, setTaskFilter] = useState<string>('ALL');
   const [scenarioFilter, setScenarioFilter] = useState<string>('ALL');
   const [sourceFilter, setSourceFilter] = useState<string>('ALL');
   const [unansweredOnly, setUnansweredOnly] = useState(false);
   const [drillIndex, setDrillIndex] = useState(0);
+
+  // Quick 5-Minute Mix queue
+  const [quickMixQueue, setQuickMixQueue] = useState<Question[] | null>(null);
+  const [quickMixIndex, setQuickMixIndex] = useState(0);
+
+  // Flashcard jump target
+  const [focusCardId, setFocusCardId] = useState<string | null>(null);
+  const [focusCardNonce, setFocusCardNonce] = useState(0);
 
   // Mock exam state
   const [mockState, setMockState] = useState<MockState>('setup');
@@ -97,6 +131,8 @@ export function PracticeTab({
   const [mockQuestions, setMockQuestions] = useState<Question[]>([]);
   const [mockIndex, setMockIndex] = useState(0);
   const [mockAnswers, setMockAnswers] = useState<Record<string, string[]>>({});
+  const [mockFlaggedIds, setMockFlaggedIds] = useState<Record<string, boolean>>({});
+  const [showMockNav, setShowMockNav] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
 
   const domainMap = useMemo(() => {
@@ -107,13 +143,26 @@ export function PracticeTab({
     return map;
   }, [meta.domains]);
 
+  const todayCount = useMemo(() => {
+    const today = getTodayDateKey();
+    return activityLog.filter((entry) => {
+      const d = new Date(entry.timestamp);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      return key === today;
+    }).length;
+  }, [activityLog]);
+
   // Reset when exam switches
   useEffect(() => {
     setDomainFilter('ALL');
+    setTaskFilter('ALL');
     setScenarioFilter('ALL');
     setSourceFilter('ALL');
     setUnansweredOnly(false);
     setDrillIndex(0);
+    setQuickMixQueue(null);
     setMockState('setup');
     const count = Math.min(questions.length, meta.officialQuestionCount);
     setMockCount(count);
@@ -126,6 +175,37 @@ export function PracticeTab({
         : 0
     );
   }, [exam, questions.length, meta.officialQuestionCount, meta.officialDurationMinutes]);
+
+  // Handle incoming 1-tap jump targets from Weak Tasks or Study History
+  useEffect(() => {
+    if (!jumpTarget) return;
+    setQuickMixQueue(null);
+    if (jumpTarget.type === 'task') {
+      setMode('drill');
+      setDomainFilter(jumpTarget.domain);
+      setTaskFilter(jumpTarget.taskStatement);
+      setScenarioFilter('ALL');
+      setSourceFilter('ALL');
+      setUnansweredOnly(false);
+      setDrillIndex(0);
+      setShowFilters(false);
+    } else if (jumpTarget.type === 'question') {
+      setMode('drill');
+      setDomainFilter('ALL');
+      setTaskFilter('ALL');
+      setScenarioFilter('ALL');
+      setSourceFilter('ALL');
+      setUnansweredOnly(false);
+      const idx = questions.findIndex((q) => q.id === jumpTarget.questionId);
+      setDrillIndex(idx >= 0 ? idx : 0);
+      setShowFilters(false);
+    } else if (jumpTarget.type === 'flashcard') {
+      setMode('flashcards');
+      setFocusCardId(jumpTarget.cardId);
+      setFocusCardNonce(jumpTarget.nonce);
+    }
+    onClearJumpTarget();
+  }, [jumpTarget, questions, onClearJumpTarget]);
 
   // Countdown timer for mock exam
   useEffect(() => {
@@ -144,12 +224,13 @@ export function PracticeTab({
   const filteredQuestions = useMemo(() => {
     return questions.filter((q) => {
       if (domainFilter !== 'ALL' && q.domain !== domainFilter) return false;
+      if (taskFilter !== 'ALL' && q.taskStatement !== taskFilter) return false;
       if (scenarioFilter !== 'ALL' && q.scenario !== scenarioFilter) return false;
       if (sourceFilter !== 'ALL' && q.source !== sourceFilter) return false;
       if (unansweredOnly && (progress[q.id]?.attempts ?? 0) > 0) return false;
       return true;
     });
-  }, [questions, domainFilter, scenarioFilter, sourceFilter, unansweredOnly, progress]);
+  }, [questions, domainFilter, taskFilter, scenarioFilter, sourceFilter, unansweredOnly, progress]);
 
   const safeDrillIndex =
     filteredQuestions.length === 0 ? 0 : Math.min(drillIndex, filteredQuestions.length - 1);
@@ -157,15 +238,38 @@ export function PracticeTab({
 
   const activeFilterCount =
     (domainFilter !== 'ALL' ? 1 : 0) +
+    (taskFilter !== 'ALL' ? 1 : 0) +
     (scenarioFilter !== 'ALL' ? 1 : 0) +
     (sourceFilter !== 'ALL' ? 1 : 0) +
     (unansweredOnly ? 1 : 0);
+
+  const startQuickMix = () => {
+    if (questions.length === 0) return;
+    const now = Date.now();
+    const due = questions.filter((q) => {
+      const p = progress[q.id];
+      return p && (p.flagged || !p.lastCorrect || (p.reviewStage < 4 && p.nextReviewAt <= now));
+    });
+    const unanswered = questions.filter((q) => !progress[q.id] || progress[q.id].attempts === 0);
+    const others = questions.filter((q) => !due.includes(q) && !unanswered.includes(q));
+
+    const shuffle = <T,>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
+    const picked = [...shuffle(due).slice(0, 2), ...shuffle(unanswered), ...shuffle(others)].slice(
+      0,
+      Math.min(5, questions.length)
+    );
+    setMode('drill');
+    setQuickMixQueue(picked);
+    setQuickMixIndex(0);
+  };
 
   const startMockExam = () => {
     if (questions.length === 0) return;
     const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, mockCount);
     setMockQuestions(shuffled);
     setMockAnswers({});
+    setMockFlaggedIds({});
+    setShowMockNav(false);
     setMockIndex(0);
     setSecondsLeft(mockMinutes * 60);
     setMockState('running');
@@ -208,7 +312,14 @@ export function PracticeTab({
       mockQuestions.length,
       scaledScore >= meta.passingScore
     );
+    setShowMockNav(false);
     setMockState('finished');
+  };
+
+  const cycleDailyGoal = () => {
+    const idx = GOAL_STEPS.indexOf(dailyGoal);
+    const nextGoal = GOAL_STEPS[(idx + 1) % GOAL_STEPS.length];
+    onSetDailyGoal(nextGoal);
   };
 
   if (questions.length === 0 && flashcards.length === 0) {
@@ -238,14 +349,61 @@ export function PracticeTab({
     );
   }
 
+  const goalPct = Math.min(100, Math.round((todayCount / dailyGoal) * 100));
+  const goalReached = todayCount >= dailyGoal;
+
   return (
     <div className="space-y-4">
+      {/* Compact Daily Goal & 5-Minute Mix Strip */}
+      <div className="studio-card rounded-2xl px-4 py-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={cycleDailyGoal}
+            title="タップで1日の目標件数を変更（5 / 10 / 20 / 30）"
+            className="pressable flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
+          >
+            <Target
+              className={`w-4 h-4 ${goalReached ? 'text-[var(--correct)]' : 'text-[var(--accent)]'}`}
+            />
+            <span>今日の目標</span>
+            <span className="font-num font-bold px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+              {todayCount} / {dailyGoal}件
+            </span>
+          </button>
+
+          {questions.length > 0 && (
+            <button
+              type="button"
+              onClick={startQuickMix}
+              className="pressable min-h-[34px] px-3 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-ink)] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>5分ミックス</span>
+            </button>
+          )}
+        </div>
+
+        <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-300 ease-out"
+            style={{
+              width: `${goalPct}%`,
+              backgroundColor: goalReached ? 'var(--correct)' : 'var(--accent)',
+            }}
+          />
+        </div>
+      </div>
+
       {/* 3-Way Mode Switcher + Filter Trigger Row */}
       <div className="flex items-center gap-2">
         <div className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
           <button
             type="button"
-            onClick={() => setMode('drill')}
+            onClick={() => {
+              setMode('drill');
+              setQuickMixQueue(null);
+            }}
             className={`pressable min-h-[40px] rounded-full text-xs font-bold cursor-pointer ${
               mode === 'drill'
                 ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
@@ -256,7 +414,10 @@ export function PracticeTab({
           </button>
           <button
             type="button"
-            onClick={() => setMode('flashcards')}
+            onClick={() => {
+              setMode('flashcards');
+              setQuickMixQueue(null);
+            }}
             className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
               mode === 'flashcards'
                 ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
@@ -268,7 +429,10 @@ export function PracticeTab({
           </button>
           <button
             type="button"
-            onClick={() => setMode('mock')}
+            onClick={() => {
+              setMode('mock');
+              setQuickMixQueue(null);
+            }}
             className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1 cursor-pointer ${
               mode === 'mock'
                 ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
@@ -280,7 +444,7 @@ export function PracticeTab({
           </button>
         </div>
 
-        {mode === 'drill' && (
+        {mode === 'drill' && !quickMixQueue && (
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
@@ -302,20 +466,91 @@ export function PracticeTab({
         )}
       </div>
 
-      {/* FLASHCARD MODE (一問一答) */}
+      {/* FLASHCARD MODE */}
       {mode === 'flashcards' && (
         <FlashcardDeck
           exam={exam}
           flashcards={flashcards}
           flashcardProgress={flashcardProgress}
+          focusCardId={focusCardId}
+          focusNonce={focusCardNonce}
           onRecordReview={onRecordFlashcardReview}
           onOpenLecture={onOpenLecture}
         />
       )}
 
-      {/* DRILL MODE (4択演習) */}
-      {mode === 'drill' && (
+      {/* QUICK 5-MINUTE MIX SESSION */}
+      {mode === 'drill' && quickMixQueue && quickMixQueue[quickMixIndex] && (
+        <div className="space-y-3 animate-reveal">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-xs font-bold text-[var(--accent-ink)] inline-flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>すき間5分ミックス（復習＋未回答優先）</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuickMixQueue(null)}
+              className="text-xs font-semibold text-[var(--ink-secondary)] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>終了</span>
+            </button>
+          </div>
+
+          <QuestionCard
+            question={quickMixQueue[quickMixIndex]}
+            domainName={domainMap[quickMixQueue[quickMixIndex].domain]}
+            progress={progress[quickMixQueue[quickMixIndex].id]}
+            indexLabel={`Mix ${quickMixIndex + 1} / ${quickMixQueue.length}`}
+            progressRatio={(quickMixIndex + 1) / quickMixQueue.length}
+            onAnswer={(selectedIds, isCorrect) =>
+              onRecordAnswer(quickMixQueue[quickMixIndex].id, selectedIds, isCorrect, {
+                exam: quickMixQueue[quickMixIndex].exam,
+                domain: quickMixQueue[quickMixIndex].domain,
+                taskStatement: quickMixQueue[quickMixIndex].taskStatement,
+                title: quickMixQueue[quickMixIndex].question,
+              })
+            }
+            onToggleFlag={() => onToggleFlag(quickMixQueue[quickMixIndex].id)}
+            onOpenLecture={onOpenLecture}
+            onNext={() => {
+              if (quickMixIndex < quickMixQueue.length - 1) {
+                setQuickMixIndex(quickMixIndex + 1);
+              } else {
+                setQuickMixQueue(null);
+              }
+            }}
+            nextLabel={
+              quickMixIndex < quickMixQueue.length - 1 ? '次のミックス問題へ' : '5分ミックスを完了する'
+            }
+          />
+        </div>
+      )}
+
+      {/* DRILL MODE */}
+      {mode === 'drill' && !quickMixQueue && (
         <div className="space-y-4">
+          {/* Active Task Filter Pill (when jumped from Weak Task) */}
+          {taskFilter !== 'ALL' && (
+            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs animate-reveal">
+              <span className="font-bold text-[var(--accent-ink)]">
+                弱点集中フィルタ：{domainFilter} · Task {taskFilter}（{filteredQuestions.length}問）
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDomainFilter('ALL');
+                  setTaskFilter('ALL');
+                  setDrillIndex(0);
+                }}
+                className="font-bold text-[var(--accent-ink)] inline-flex items-center gap-0.5 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>解除</span>
+              </button>
+            </div>
+          )}
+
           {showFilters && (
             <div className="studio-card rounded-2xl p-4 space-y-3 text-xs animate-reveal">
               <div className="flex items-center justify-between">
@@ -332,6 +567,7 @@ export function PracticeTab({
                   value={domainFilter}
                   onChange={(e) => {
                     setDomainFilter(e.target.value);
+                    setTaskFilter('ALL');
                     setDrillIndex(0);
                   }}
                   className="w-full min-h-[42px] px-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
@@ -467,6 +703,7 @@ export function PracticeTab({
                 type="button"
                 onClick={() => {
                   setDomainFilter('ALL');
+                  setTaskFilter('ALL');
                   setScenarioFilter('ALL');
                   setSourceFilter('ALL');
                   setUnansweredOnly(false);
@@ -489,7 +726,7 @@ export function PracticeTab({
             </h2>
             <p className="text-xs text-[var(--ink-secondary)] mt-1.5 leading-relaxed">
               本番仕様：{meta.officialQuestionCount}問 / {meta.officialDurationMinutes}分 / 合格スコア{' '}
-              {meta.passingScore}。収録問題数に合わせて制限時間を自動按分します。
+              {meta.passingScore}。問題ナビゲーター・見直しフラグ・ドメイン別配点加重スコアに対応しています。
             </p>
           </div>
 
@@ -498,9 +735,9 @@ export function PracticeTab({
               <label className="block font-semibold text-[var(--ink-primary)] mb-2">
                 出題数（現在 {questions.length} 問収録）
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {[10, 20, questions.length]
-                  .filter((v, idx, arr) => v <= questions.length && arr.indexOf(v) === idx)
+              <div className="grid grid-cols-4 gap-2">
+                {[10, 20, 30, Math.min(questions.length, meta.officialQuestionCount)]
+                  .filter((v, idx, arr) => v <= questions.length && v > 0 && arr.indexOf(v) === idx)
                   .map((count) => {
                     const scaledMin = Math.max(
                       5,
@@ -521,7 +758,7 @@ export function PracticeTab({
                             : 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                         }`}
                       >
-                        {count === questions.length ? `全${count}問` : `${count}問`}
+                        {count === meta.officialQuestionCount ? `本番${count}問` : `${count}問`}
                       </button>
                     );
                   })}
@@ -558,31 +795,90 @@ export function PracticeTab({
 
       {mode === 'mock' && mockState === 'running' && mockQuestions[mockIndex] && (
         <div className="space-y-3.5">
-          {/* Timer bar */}
-          <div className="studio-card rounded-2xl px-4 py-3 flex items-center justify-between">
+          {/* Timer + Navigator Toggle Bar */}
+          <div className="studio-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
             <div
               className={`font-num font-bold text-sm flex items-center gap-1.5 ${
                 secondsLeft < 300 ? 'text-[var(--wrong)]' : 'text-[var(--accent-ink)]'
               }`}
             >
               <Clock className="w-4 h-4" />
-              <span>残り {formatSeconds(secondsLeft)}</span>
+              <span>{formatSeconds(secondsLeft)}</span>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="font-num text-xs text-[var(--ink-secondary)]">
-                回答済{' '}
-                {Object.keys(mockAnswers).filter((k) => (mockAnswers[k]?.length ?? 0) > 0).length} /{' '}
-                {mockQuestions.length}
-              </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMockNav((v) => !v)}
+                aria-expanded={showMockNav}
+                className={`pressable min-h-[34px] px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                  showMockNav
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
+                    : 'bg-[var(--bg-subtle)]/70 border-[var(--border-subtle)] text-[var(--ink-primary)]'
+                }`}
+              >
+                <Grid2x2 className="w-3.5 h-3.5" />
+                <span className="font-num">
+                  {Object.keys(mockAnswers).filter((k) => (mockAnswers[k]?.length ?? 0) > 0).length}/
+                  {mockQuestions.length}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={finishMockExam}
                 className="pressable px-3.5 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-surface)] text-xs font-bold cursor-pointer"
               >
-                採点する
+                採点
               </button>
             </div>
           </div>
+
+          {/* Question Navigator Grid */}
+          {showMockNav && (
+            <div className="studio-card rounded-2xl p-4 space-y-3 animate-reveal">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[var(--ink-primary)]">問題ナビゲーター</span>
+                <div className="flex items-center gap-2.5 text-[10px] text-[var(--ink-secondary)]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[var(--ink-primary)]" />
+                    回答済
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[var(--flag)]" />
+                    見直し
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                {mockQuestions.map((q, idx) => {
+                  const answered = (mockAnswers[q.id]?.length ?? 0) > 0;
+                  const flagged = !!mockFlaggedIds[q.id];
+                  const isCurrent = idx === mockIndex;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => {
+                        setMockIndex(idx);
+                        setShowMockNav(false);
+                      }}
+                      className={`pressable relative font-num min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer ${
+                        isCurrent
+                          ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
+                          : answered
+                          ? 'bg-[var(--ink-primary)] text-[var(--bg-surface)] border-transparent'
+                          : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      {idx + 1}
+                      {flagged && (
+                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--flag)] ring-2 ring-[var(--bg-surface)]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <QuestionCard
             question={mockQuestions[mockIndex]}
@@ -594,8 +890,15 @@ export function PracticeTab({
             onExamSelectChange={(picked) =>
               setMockAnswers((prev) => ({ ...prev, [mockQuestions[mockIndex].id]: picked }))
             }
+            flagOverride={!!mockFlaggedIds[mockQuestions[mockIndex].id]}
+            flagLabel={mockFlaggedIds[mockQuestions[mockIndex].id] ? '見直し済' : '見直し'}
             onAnswer={() => {}}
-            onToggleFlag={() => onToggleFlag(mockQuestions[mockIndex].id)}
+            onToggleFlag={() =>
+              setMockFlaggedIds((prev) => ({
+                ...prev,
+                [mockQuestions[mockIndex].id]: !prev[mockQuestions[mockIndex].id],
+              }))
+            }
             onOpenLecture={onOpenLecture}
           />
 
@@ -636,14 +939,41 @@ export function PracticeTab({
               evaluateQuestion(q, mockAnswers[q.id])
             ).length;
             const rate = mockQuestions.length > 0 ? correctNum / mockQuestions.length : 0;
-            const scaledScore = Math.round(100 + rate * 900);
+
+            // Weighted domain breakdown
+            const domainBreakdown = meta.domains.map((d) => {
+              const items = mockQuestions.filter((q) => q.domain === d.code);
+              const okCount = items.filter((q) => evaluateQuestion(q, mockAnswers[q.id])).length;
+              return {
+                code: d.code,
+                name: d.name,
+                weight: d.weight,
+                total: items.length,
+                correct: okCount,
+                rate: items.length > 0 ? okCount / items.length : null,
+              };
+            });
+
+            const activeWeightSum = domainBreakdown.reduce(
+              (sum, d) => (d.total > 0 ? sum + d.weight : sum),
+              0
+            );
+            const weightedRate =
+              activeWeightSum > 0
+                ? domainBreakdown.reduce(
+                    (sum, d) => (d.rate !== null ? sum + d.rate * (d.weight / activeWeightSum) : sum),
+                    0
+                  )
+                : rate;
+
+            const scaledScore = Math.round(100 + weightedRate * 900);
             const passed = scaledScore >= meta.passingScore;
 
             return (
               <>
                 <div className="studio-card mastery-halo rounded-2xl p-6 text-center space-y-2.5">
                   <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-                    模試結果（換算スコア）
+                    模試結果（配点加重 換算スコア）
                   </p>
                   <div
                     className={`font-editorial font-num text-5xl font-bold ${
@@ -667,6 +997,52 @@ export function PracticeTab({
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>もう一度模試を設定する</span>
                   </button>
+                </div>
+
+                {/* Weighted Domain Breakdown Card */}
+                <div className="studio-card rounded-2xl p-5 space-y-3.5">
+                  <h3 className="text-sm font-bold text-[var(--ink-primary)]">
+                    ドメイン別スコア内訳（配点ウェイト）
+                  </h3>
+                  <div className="space-y-3">
+                    {domainBreakdown.map((d) => {
+                      const pct = d.rate !== null ? Math.round(d.rate * 100) : null;
+                      return (
+                        <div key={d.code} className="space-y-1">
+                          <div className="flex items-baseline justify-between gap-2 text-xs">
+                            <div className="min-w-0">
+                              <span className="font-num font-bold text-[var(--ink-primary)] mr-1.5">
+                                {d.code}
+                              </span>
+                              <span className="font-medium text-[var(--ink-primary)]">{d.name}</span>
+                              <span className="font-num text-[11px] text-[var(--ink-secondary)] ml-1.5 whitespace-nowrap">
+                                (配点{d.weight}%)
+                              </span>
+                            </div>
+                            <span className="font-num font-bold text-[var(--ink-primary)] shrink-0">
+                              {pct !== null ? `${pct}% (${d.correct}/${d.total})` : '出題なし'}
+                            </span>
+                          </div>
+                          <div className="h-2 bg-[var(--bg-subtle)] rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{
+                                width: `${pct ?? 0}%`,
+                                backgroundColor:
+                                  pct === null
+                                    ? 'transparent'
+                                    : pct >= 75
+                                    ? 'var(--correct)'
+                                    : pct >= 50
+                                    ? 'var(--flag)'
+                                    : 'var(--wrong)',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Review list of mock answers */}

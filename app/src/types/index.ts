@@ -86,7 +86,13 @@ export interface StudyStoreData {
   readLectureIds: Record<string, boolean>;
   flashcardProgress: Record<string, FlashcardProgress>;
   activityLog: ActivityLogEntry[];
+  dailyGoal?: number;
 }
+
+export type JumpTarget =
+  | { type: 'question'; questionId: string; nonce: number }
+  | { type: 'task'; domain: string; taskStatement: string; nonce: number }
+  | { type: 'flashcard'; cardId: string; nonce: number };
 
 export interface DomainMeta {
   code: string;
