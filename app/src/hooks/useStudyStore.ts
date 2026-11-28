@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ExamId, Question, QuestionProgress, StudyStoreData } from '../types';
+import type {
+  ActivityLogEntry,
+  ExamId,
+  Flashcard,
+  FlashcardProgress,
+  Lecture,
+  Question,
+  QuestionProgress,
+  StudyStoreData,
+} from '../types';
 
 const STORAGE_KEY = 'ccar-study-hub-v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ACTIVITY_LOG = 500;
 
 const REVIEW_INTERVAL_DAYS: Record<number, number> = {
   0: 0,
@@ -16,7 +26,13 @@ const EMPTY_STORE: StudyStoreData = {
   version: 1,
   progress: {},
   readLectureIds: {},
+  flashcardProgress: {},
+  activityLog: [],
 };
+
+function makeLogId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 function loadStore(): StudyStoreData {
   try {
@@ -30,6 +46,11 @@ function loadStore(): StudyStoreData {
         parsed.readLectureIds && typeof parsed.readLectureIds === 'object'
           ? parsed.readLectureIds
           : {},
+      flashcardProgress:
+        parsed.flashcardProgress && typeof parsed.flashcardProgress === 'object'
+          ? parsed.flashcardProgress
+          : {},
+      activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
     };
   } catch {
     return EMPTY_STORE;
@@ -47,8 +68,18 @@ export function useStudyStore() {
     }
   }, [store]);
 
+  const appendLog = (prev: StudyStoreData, entry: Omit<ActivityLogEntry, 'id'>): ActivityLogEntry[] => {
+    const nextEntry: ActivityLogEntry = { id: makeLogId(), ...entry };
+    return [nextEntry, ...prev.activityLog].slice(0, MAX_ACTIVITY_LOG);
+  };
+
   const recordAnswer = useCallback(
-    (questionId: string, selectedIds: string[], isCorrect: boolean) => {
+    (
+      questionId: string,
+      selectedIds: string[],
+      isCorrect: boolean,
+      meta?: { exam: ExamId; domain: string; taskStatement: string; title: string; skipLog?: boolean }
+    ) => {
       const now = Date.now();
       setStore((prev) => {
         const existing = prev.progress[questionId];
@@ -74,14 +105,77 @@ export function useStudyStore() {
           nextReviewAt: now + intervalDays * DAY_MS,
         };
 
+        const activityLog =
+          meta && !meta.skipLog
+            ? appendLog(prev, {
+                type: 'question',
+                exam: meta.exam,
+                timestamp: now,
+                domain: meta.domain,
+                taskStatement: meta.taskStatement,
+                itemId: questionId,
+                title: meta.title,
+                result: isCorrect ? 'correct' : 'wrong',
+              })
+            : prev.activityLog;
+
         return {
           ...prev,
           progress: {
             ...prev.progress,
             [questionId]: nextEntry,
           },
+          activityLog,
         };
       });
+    },
+    []
+  );
+
+  const recordFlashcardReview = useCallback((card: Flashcard, known: boolean) => {
+    const now = Date.now();
+    setStore((prev) => {
+      const existing = prev.flashcardProgress[card.id];
+      const nextCard: FlashcardProgress = {
+        cardId: card.id,
+        reviews: (existing?.reviews ?? 0) + 1,
+        known,
+        lastReviewedAt: now,
+      };
+      return {
+        ...prev,
+        flashcardProgress: {
+          ...prev.flashcardProgress,
+          [card.id]: nextCard,
+        },
+        activityLog: appendLog(prev, {
+          type: 'flashcard',
+          exam: card.exam,
+          timestamp: now,
+          domain: card.domain,
+          taskStatement: card.taskStatement,
+          itemId: card.id,
+          title: card.front,
+          result: known ? 'known' : 'again',
+        }),
+      };
+    });
+  }, []);
+
+  const recordMockResult = useCallback(
+    (exam: ExamId, scaledScore: number, correctCount: number, totalCount: number, passed: boolean) => {
+      const now = Date.now();
+      setStore((prev) => ({
+        ...prev,
+        activityLog: appendLog(prev, {
+          type: 'mock',
+          exam,
+          timestamp: now,
+          title: `${exam} タイムアタック模試（${totalCount}問）`,
+          result: passed ? 'passed' : 'failed',
+          detail: `換算 ${scaledScore} / 1000（正答 ${correctCount}/${totalCount}問）`,
+        }),
+      }));
     },
     []
   );
@@ -115,14 +209,32 @@ export function useStudyStore() {
     });
   }, []);
 
-  const toggleLectureRead = useCallback((lectureId: string) => {
-    setStore((prev) => ({
-      ...prev,
-      readLectureIds: {
-        ...prev.readLectureIds,
-        [lectureId]: !prev.readLectureIds[lectureId],
-      },
-    }));
+  const toggleLectureRead = useCallback((lectureId: string, lecture?: Lecture) => {
+    const now = Date.now();
+    setStore((prev) => {
+      const nextRead = !prev.readLectureIds[lectureId];
+      const activityLog =
+        nextRead && lecture
+          ? appendLog(prev, {
+              type: 'lecture',
+              exam: lecture.exam,
+              timestamp: now,
+              domain: lecture.domainCode,
+              itemId: lectureId,
+              title: lecture.title,
+              result: 'read',
+            })
+          : prev.activityLog;
+
+      return {
+        ...prev,
+        readLectureIds: {
+          ...prev.readLectureIds,
+          [lectureId]: nextRead,
+        },
+        activityLog,
+      };
+    });
   }, []);
 
   const exportStudyLog = useCallback(
@@ -173,6 +285,8 @@ export function useStudyStore() {
           },
           progress: store.progress,
           readLectureIds: store.readLectureIds,
+          flashcardProgress: store.flashcardProgress,
+          activityLog: store.activityLog,
         },
         null,
         2
@@ -184,7 +298,12 @@ export function useStudyStore() {
   const importStudyLog = useCallback((jsonText: string): { ok: boolean; error?: string } => {
     try {
       const parsed = JSON.parse(jsonText) as Partial<StudyStoreData>;
-      if (!parsed || typeof parsed !== 'object' || !parsed.progress || typeof parsed.progress !== 'object') {
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        !parsed.progress ||
+        typeof parsed.progress !== 'object'
+      ) {
         return { ok: false, error: '有効な学習ログ JSON ではありません（progress が見つかりません）。' };
       }
       setStore({
@@ -194,6 +313,11 @@ export function useStudyStore() {
           parsed.readLectureIds && typeof parsed.readLectureIds === 'object'
             ? parsed.readLectureIds
             : {},
+        flashcardProgress:
+          parsed.flashcardProgress && typeof parsed.flashcardProgress === 'object'
+            ? parsed.flashcardProgress
+            : {},
+        activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
       });
       return { ok: true };
     } catch (err) {
@@ -208,7 +332,11 @@ export function useStudyStore() {
   return {
     progress: store.progress,
     readLectureIds: store.readLectureIds,
+    flashcardProgress: store.flashcardProgress,
+    activityLog: store.activityLog,
     recordAnswer,
+    recordFlashcardReview,
+    recordMockResult,
     toggleFlag,
     toggleLectureRead,
     exportStudyLog,

@@ -1,33 +1,56 @@
 import { useMemo, useRef, useState } from 'react';
-import { Copy, Download, Trash2, Upload } from 'lucide-react';
-import type { ExamId, Lecture, Question, QuestionProgress } from '../types';
+import { BarChart3, Copy, FileJson, History, Trash2, Upload } from 'lucide-react';
+import type {
+  ActivityLogEntry,
+  ExamId,
+  Flashcard,
+  FlashcardProgress,
+  Lecture,
+  Question,
+  QuestionProgress,
+} from '../types';
 import { EXAM_META } from '../data/examMeta';
+import { StudyHistoryView } from './StudyHistoryView';
 
 interface StatsTabProps {
   exam: ExamId;
   questions: Question[];
+  flashcards: Flashcard[];
   lectures: Lecture[];
   progress: Record<string, QuestionProgress>;
+  flashcardProgress: Record<string, FlashcardProgress>;
   readLectureIds: Record<string, boolean>;
+  activityLog: ActivityLogEntry[];
   onExportJson: () => string;
   onImportJson: (text: string) => { ok: boolean; error?: string };
   onReset: () => void;
 }
 
+type StatsView = 'mastery' | 'history';
+
 export function StatsTab({
   exam,
   questions,
+  flashcards,
   lectures,
   progress,
+  flashcardProgress,
   readLectureIds,
+  activityLog,
   onExportJson,
   onImportJson,
   onReset,
 }: StatsTabProps) {
   const meta = EXAM_META[exam];
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState<StatsView>('mastery');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const examLogCount = useMemo(
+    () => activityLog.filter((e) => e.exam === exam).length,
+    [activityLog, exam]
+  );
 
   const stats = useMemo(() => {
     let answered = 0;
@@ -137,218 +160,289 @@ export function StatsTab({
     e.target.value = '';
   };
 
+  // Circular SVG mastery ring metrics
+  const ringRadius = 44;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringProgress = stats.answered > 0 ? stats.accuracyRate / 100 : 0;
+  const ringDashOffset = ringCircumference * (1 - ringProgress);
+
   return (
     <div className="space-y-4">
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <div className="bg-white border border-[#E2E6ED] rounded-xl p-3.5">
-          <p className="text-[11px] font-medium text-[#475569]">解答率</p>
-          <p className="font-num text-xl font-bold text-[#0F172A] mt-0.5">
-            {stats.completionRate}%
-          </p>
-          <p className="font-num text-[11px] text-[#475569]">
-            {stats.answered} / {stats.total}問
-          </p>
-        </div>
-        <div className="bg-white border border-[#E2E6ED] rounded-xl p-3.5">
-          <p className="text-[11px] font-medium text-[#475569]">正答率</p>
-          <p className="font-num text-xl font-bold text-[#0D5C63] mt-0.5">
-            {stats.answered > 0 ? `${stats.accuracyRate}%` : '—'}
-          </p>
-          <p className="font-num text-[11px] text-[#475569]">
-            {stats.correct} / {stats.answered}問
-          </p>
-        </div>
-        <div className="bg-white border border-[#E2E6ED] rounded-xl p-3.5">
-          <p className="text-[11px] font-medium text-[#475569]">講義読了</p>
-          <p className="font-num text-xl font-bold text-[#0F172A] mt-0.5">
-            {stats.readLectures}
-            <span className="text-xs font-medium text-[#475569]">/{lectures.length}</span>
-          </p>
-          <p className="text-[11px] text-[#475569]">ミニ講義</p>
-        </div>
+      {/* Sub-View Switcher: Mastery vs Study History */}
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+        <button
+          type="button"
+          onClick={() => setView('mastery')}
+          className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+            view === 'mastery'
+              ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+              : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+          }`}
+        >
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>マスタリー</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setView('history')}
+          className={`pressable min-h-[40px] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+            view === 'history'
+              ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+              : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+          }`}
+        >
+          <History className="w-3.5 h-3.5" />
+          <span>学習記録</span>
+          {examLogCount > 0 && (
+            <span className="font-num text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+              {examLogCount}
+            </span>
+          )}
+        </button>
       </div>
 
-      {/* Domain Accuracy Bars with Exam Weights */}
-      <section className="bg-white border border-[#E2E6ED] rounded-xl p-4 space-y-3">
-        <h2 className="text-sm font-bold text-[#0F172A]">ドメイン別正答率（配点ウェイト併記）</h2>
-        <div className="space-y-3">
-          {meta.domains.map((d) => {
-            const entry = stats.byDomain[d.code] ?? { total: 0, answered: 0, correct: 0 };
-            const acc =
-              entry.answered > 0 ? Math.round((entry.correct / entry.answered) * 100) : null;
-
-            return (
-              <div key={d.code} className="space-y-1">
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <span className="font-num font-bold text-[#0D5C63] mr-1.5">{d.code}</span>
-                    <span className="font-medium text-[#0F172A]">{d.name}</span>
-                    <span className="font-num text-[11px] text-[#475569] ml-1.5 whitespace-nowrap">
-                      配点 {d.weight}%
-                    </span>
-                  </div>
-                  <span className="font-num font-bold text-[#0F172A] shrink-0">
-                    {acc !== null ? `${acc}%` : '未回答'}
-                  </span>
-                </div>
-                <div className="h-2 bg-[#EEF1F6] rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      acc === null
-                        ? 'bg-transparent'
-                        : acc >= 75
-                        ? 'bg-[#15803D]'
-                        : acc >= 50
-                        ? 'bg-[#0D5C63]'
-                        : 'bg-[#B91C1C]'
-                    }`}
-                    style={{ width: `${acc ?? 0}%` }}
-                  />
-                </div>
-                <p className="font-num text-[11px] text-[#475569]">
-                  解答 {entry.answered} / {entry.total} 問（正解 {entry.correct} 問）
+      {view === 'history' ? (
+        <StudyHistoryView
+          exam={exam}
+          activityLog={activityLog}
+          flashcards={flashcards}
+          flashcardProgress={flashcardProgress}
+        />
+      ) : (
+        <>
+          {/* Hero Mastery Summary Card */}
+          <section className="studio-card mastery-halo rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="space-y-3 min-w-0">
+              <div>
+                <p className="text-xs font-medium text-[var(--ink-secondary)]">総合正答率</p>
+                <p className="font-editorial font-num text-[44px] leading-none font-bold text-[var(--ink-primary)] mt-1">
+                  {stats.answered > 0 ? `${stats.accuracyRate}%` : '—'}
                 </p>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* Task Statement Breakdown */}
-      <section className="bg-white border border-[#E2E6ED] rounded-xl p-4 space-y-2.5">
-        <h2 className="text-sm font-bold text-[#0F172A]">タスクステートメント別 弱点一覧</h2>
-        {stats.taskList.length === 0 ? (
-          <p className="text-xs text-[#475569]">
-            演習で回答すると、タスク単位（1.1〜5.6）の正答率が低い順に表示されます。
-          </p>
-        ) : (
-          <div className="divide-y divide-[#E2E6ED]">
-            {stats.taskList.map((t) => {
-              const rate = Math.round((t.correct / t.answered) * 100);
-              return (
-                <div
-                  key={`${t.domain}-${t.task}`}
-                  className="py-2 flex items-center justify-between text-xs"
-                >
-                  <span className="font-num font-semibold text-[#0F172A]">
-                    {t.domain} / タスク {t.task}
-                  </span>
-                  <div className="flex items-center gap-2 font-num">
-                    <span className="text-[#475569]">
-                      {t.correct}/{t.answered}問
-                    </span>
-                    <span
-                      className={`font-bold px-2 py-0.5 rounded ${
-                        rate < 70
-                          ? 'bg-[#FEF2F2] text-[#B91C1C]'
-                          : 'bg-[#F0FDF4] text-[#15803D]'
-                      }`}
-                    >
-                      {rate}%
-                    </span>
-                  </div>
+              <div className="flex flex-wrap gap-2">
+                <div className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-subtle)]">
+                  <p className="text-[10px] font-medium text-[var(--ink-secondary)]">解答済</p>
+                  <p className="font-num text-xs font-bold text-[var(--ink-primary)]">
+                    {stats.answered}
+                    <span className="text-[var(--ink-muted)] font-normal">/{stats.total}</span>
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                <div className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-subtle)]">
+                  <p className="text-[10px] font-medium text-[var(--ink-secondary)]">合格ライン</p>
+                  <p className="font-num text-xs font-bold text-[var(--ink-primary)]">72%</p>
+                </div>
+                <div className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-subtle)]">
+                  <p className="text-[10px] font-medium text-[var(--ink-secondary)]">講義読了</p>
+                  <p className="font-num text-xs font-bold text-[var(--ink-primary)]">
+                    {stats.readLectures}
+                    <span className="text-[var(--ink-muted)] font-normal">/{lectures.length}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
 
-      {/* Top 5 Weak Tags */}
-      <section className="bg-white border border-[#E2E6ED] rounded-xl p-4 space-y-2.5">
-        <h2 className="text-sm font-bold text-[#0F172A]">弱点タグ TOP5</h2>
-        {stats.topWeakTags.length === 0 ? (
-          <p className="text-xs text-[#475569]">誤答または要復習フラグのついたタグがまだありません。</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {stats.topWeakTags.map(([tag, count]) => (
-              <span
-                key={tag}
-                className="text-xs font-medium bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] px-2.5 py-1 rounded-md"
-              >
-                #{tag} <span className="font-num font-bold ml-1">({count})</span>
+            {/* Circular Progress Ring */}
+            <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg className="w-28 h-28 -rotate-90" viewBox="0 0 108 108" aria-hidden="true">
+                <circle
+                  cx="54"
+                  cy="54"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="54"
+                  cy="54"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                  className="transition-all duration-500 ease-out"
+                />
+              </svg>
+              <span className="font-editorial font-num absolute text-xl font-bold text-[var(--ink-primary)]">
+                {stats.answered > 0 ? `${stats.accuracyRate}%` : '0%'}
               </span>
-            ))}
-          </div>
-        )}
-      </section>
+            </div>
+          </section>
 
-      {/* Export / Import / Reset */}
-      <section className="bg-white border border-[#E2E6ED] rounded-xl p-4 space-y-3">
-        <div>
-          <h2 className="text-sm font-bold text-[#0F172A]">学習ログ管理（JSON）</h2>
-          <p className="text-xs text-[#475569] mt-0.5">
-            エクスポートした JSON を Antigravity の <code className="px-1 bg-[#EEF1F6] rounded">/generate-questions</code> に渡すと、弱点領域に特化した補強問題を生成できます。
-          </p>
-        </div>
+          {/* Domain Mastery Bars */}
+          <section className="studio-card rounded-2xl p-5 space-y-4">
+            <h2 className="text-sm font-bold text-[var(--ink-primary)]">ドメイン別マスタリー</h2>
+            <div className="space-y-3.5">
+              {meta.domains.map((d) => {
+                const entry = stats.byDomain[d.code] ?? { total: 0, answered: 0, correct: 0 };
+                const acc =
+                  entry.answered > 0 ? Math.round((entry.correct / entry.answered) * 100) : null;
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={handleDownloadJson}
-            className="min-h-[46px] px-3 rounded-lg bg-[#0D5C63] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>JSONエクスポート</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyJson}
-            className="min-h-[46px] px-3 rounded-lg border border-[#0D5C63]/30 bg-[#0D5C63]/5 text-[#0D5C63] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Copy className="w-4 h-4" />
-            <span>JSONをコピー</span>
-          </button>
-        </div>
+                return (
+                  <div key={d.code} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <span className="font-num font-bold text-[var(--ink-primary)] mr-1.5">
+                          {d.code}
+                        </span>
+                        <span className="font-medium text-[var(--ink-primary)]">{d.name}</span>
+                        <span className="font-num text-[11px] text-[var(--ink-secondary)] ml-1.5 whitespace-nowrap">
+                          (配点{d.weight}%)
+                        </span>
+                      </div>
+                      <span className="font-num font-bold text-[var(--ink-primary)] shrink-0">
+                        {acc !== null ? `${acc}%` : '未回答'}
+                      </span>
+                    </div>
+                    <div className="h-2 bg-[var(--bg-subtle)] rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300 ease-out"
+                        style={{
+                          width: `${acc ?? 0}%`,
+                          backgroundColor:
+                            acc === null
+                              ? 'transparent'
+                              : acc >= 75
+                              ? 'var(--correct)'
+                              : acc >= 50
+                              ? 'var(--flag)'
+                              : 'var(--wrong)',
+                        }}
+                      />
+                    </div>
+                    <p className="font-num text-[11px] text-[var(--ink-muted)]">
+                      解答 {entry.answered} / {entry.total} 問（正解 {entry.correct} 問）
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="min-h-[46px] px-3 rounded-lg border border-[#E2E6ED] bg-white text-[#0F172A] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Upload className="w-4 h-4" />
-            <span>JSONインポート</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleFileImport}
-            className="hidden"
-          />
+          {/* Weak Tasks, Weak Tags & JSON Actions */}
+          <section className="studio-card rounded-2xl p-5 space-y-4">
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-bold text-[var(--ink-primary)]">弱点タスク & アクション</h2>
 
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="min-h-[46px] px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>履歴をリセット</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                onReset();
-                setConfirmReset(false);
-                setStatusMessage('学習履歴をすべてリセットしました。');
-              }}
-              className="min-h-[46px] px-3 rounded-lg bg-[#B91C1C] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>本当に削除する</span>
-            </button>
-          )}
-        </div>
+              {stats.taskList.length === 0 ? (
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  演習で回答すると、正答率の低いタスクステートメント（1.1〜5.6）がここに抽出されます。
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {stats.taskList.slice(0, 6).map((t) => {
+                    const rate = Math.round((t.correct / t.answered) * 100);
+                    const isWeak = rate < 75;
+                    return (
+                      <span
+                        key={`${t.domain}-${t.task}`}
+                        className={`font-num text-xs font-semibold px-3 py-1 rounded-full border ${
+                          isWeak
+                            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-ink)]'
+                            : 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
+                        }`}
+                      >
+                        Task {t.task} · {rate}%
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
 
-        {statusMessage && (
-          <p className="text-xs font-medium text-[#0D5C63] bg-[#0D5C63]/8 px-3 py-2 rounded-lg">
-            {statusMessage}
-          </p>
-        )}
-      </section>
+              {stats.topWeakTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {stats.topWeakTags.map(([tag, count]) => (
+                    <span
+                      key={tag}
+                      className="text-[11px] font-medium bg-[var(--wrong-bg)] text-[var(--wrong-ink)] border border-[var(--wrong-border)] px-2.5 py-0.5 rounded-full"
+                    >
+                      #{tag} <span className="font-num font-bold">({count})</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleDownloadJson}
+                className="pressable w-full min-h-[50px] px-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[var(--shadow-accent)] cursor-pointer"
+              >
+                <FileJson className="w-4 h-4" />
+                <span>学習ログをJSON出力</span>
+              </button>
+
+              <p className="text-[11px] text-[var(--ink-secondary)] leading-relaxed">
+                出力した JSON を Antigravity の
+                <code className="mx-1 px-1.5 py-0.5 bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded">
+                  /generate-questions
+                </code>
+                に渡すと、弱点領域に特化した補強問題を生成できます。
+              </p>
+
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  className="pressable min-h-[44px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 text-[var(--ink-primary)] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>コピー</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="pressable min-h-[44px] px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 text-[var(--ink-primary)] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>読込</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleFileImport}
+                  className="hidden"
+                />
+
+                {!confirmReset ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    className="pressable min-h-[44px] px-2.5 rounded-xl border border-[var(--wrong-border)] bg-[var(--wrong-bg)] text-[var(--wrong-ink)] text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>リセット</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onReset();
+                      setConfirmReset(false);
+                      setStatusMessage('学習履歴をすべてリセットしました。');
+                    }}
+                    className="pressable min-h-[44px] px-2.5 rounded-xl bg-[var(--wrong)] text-white text-xs font-bold flex items-center justify-center cursor-pointer"
+                  >
+                    <span>確定削除</span>
+                  </button>
+                )}
+              </div>
+
+              {statusMessage && (
+                <p className="text-xs font-medium text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3.5 py-2.5 rounded-xl animate-reveal">
+                  {statusMessage}
+                </p>
+              )}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

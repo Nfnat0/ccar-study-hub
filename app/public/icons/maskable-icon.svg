@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0D5C63"/>
-  <path d="M148 164h216v36H148zm0 74h164v36H148zm0 74h216v36H148z" fill="#F7F8FA"/>
-  <circle cx="348" cy="256" r="24" fill="#34D399"/>
+  <rect width="512" height="512" fill="#F4EFE6"/>
+  <g transform="translate(256 256)">
+    <polygon points="0,-118 102,-59 0,0 -102,-59" fill="#E07248"/>
+    <polygon points="-102,-59 0,0 0,118 -102,59" fill="#C85A32"/>
+    <polygon points="102,-59 0,0 0,118 102,59" fill="#9E3F1D"/>
+    <polyline points="-102,-59 0,0 102,-59" fill="none" stroke="#FFFDF9" stroke-width="9" stroke-linejoin="round" opacity="0.65"/>
+    <line x1="0" y1="0" x2="0" y2="118" stroke="#FFFDF9" stroke-width="9" opacity="0.65"/>
+  </g>
 </svg>

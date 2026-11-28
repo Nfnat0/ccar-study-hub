@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0D5C63"/>
-  <rect x="64" y="64" width="384" height="384" rx="48" fill="none" stroke="#E2E6ED" stroke-opacity="0.28" stroke-width="10"/>
-  <path d="M148 164h216v36H148zm0 74h164v36H148zm0 74h216v36H148z" fill="#F7F8FA"/>
-  <circle cx="348" cy="256" r="24" fill="#34D399"/>
+  <rect width="512" height="512" rx="112" fill="#F4EFE6"/>
+  <g transform="translate(256 256)">
+    <polygon points="0,-138 120,-69 0,0 -120,-69" fill="#E07248"/>
+    <polygon points="-120,-69 0,0 0,138 -120,69" fill="#C85A32"/>
+    <polygon points="120,-69 0,0 0,138 120,69" fill="#9E3F1D"/>
+    <polyline points="-120,-69 0,0 120,-69" fill="none" stroke="#FFFDF9" stroke-width="10" stroke-linejoin="round" opacity="0.65"/>
+    <line x1="0" y1="0" x2="0" y2="138" stroke="#FFFDF9" stroke-width="10" opacity="0.65"/>
+  </g>
 </svg>

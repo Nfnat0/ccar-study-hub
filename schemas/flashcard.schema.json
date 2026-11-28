@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ccar-study-hub.local/schemas/flashcard.schema.json",
+  "title": "CCAR Study Hub Flashcard Set",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "exam",
+      "domain",
+      "taskStatement",
+      "front",
+      "back",
+      "keyPoint",
+      "relatedLectureId",
+      "tags"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^(ccaf|ccap)-fc-[a-z0-9-]+$"
+      },
+      "exam": {
+        "type": "string",
+        "enum": ["CCAR-F", "CCAR-P"]
+      },
+      "domain": {
+        "type": "string",
+        "enum": ["D1", "D2", "D3", "D4", "D5", "P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+      },
+      "taskStatement": {
+        "type": "string",
+        "minLength": 1
+      },
+      "front": {
+        "type": "string",
+        "minLength": 5
+      },
+      "back": {
+        "type": "string",
+        "minLength": 5
+      },
+      "keyPoint": {
+        "type": "string",
+        "minLength": 5
+      },
+      "relatedLectureId": {
+        "type": "string",
+        "minLength": 3
+      },
+      "tags": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

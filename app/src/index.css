@@ -1,31 +1,117 @@
 @import "tailwindcss";
 
 :root {
-  --bg-ground: #F7F8FA;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #EEF1F6;
-  --border-structural: #E2E6ED;
-  --ink-primary: #0F172A;
-  --ink-secondary: #475569;
-  --accent-primary: #0D5C63;
-  --accent-hover: #09454B;
-  --state-correct: #15803D;
-  --state-correct-bg: #F0FDF4;
-  --state-wrong: #B91C1C;
-  --state-wrong-bg: #FEF2F2;
-  --state-flag: #B45309;
-  --state-flag-bg: #FFFBEB;
+  /* Daylight Studio — Warm Editorial Palette */
+  --bg-ground: #F4EFE6;
+  --bg-surface: #FFFDF9;
+  --bg-subtle: #ECE5D8;
+  --bg-elevated: #FFFFFF;
+  --bg-nav: rgba(255, 253, 249, 0.88);
+
+  --border-subtle: #E2D9C9;
+  --border-strong: #CFC3AF;
+
+  --ink-primary: #181614;
+  --ink-secondary: #5C554C;
+  --ink-muted: #827A70;
+
+  --accent: #C85A32;
+  --accent-hover: #AE4823;
+  --accent-soft: #F9EAE3;
+  --accent-border: #EBC4B2;
+  --accent-ink: #A3421E;
+
+  --correct: #1B6B4A;
+  --correct-bg: #EBF5EF;
+  --correct-border: #B3DBC4;
+  --correct-ink: #145238;
+
+  --wrong: #B83227;
+  --wrong-bg: #FDEFEB;
+  --wrong-border: #F0C2BC;
+  --wrong-ink: #8E231B;
+
+  --flag: #B4690E;
+  --flag-bg: #FDF4E3;
+  --flag-border: #EED09B;
+  --flag-ink: #8A4F09;
+
+  --pill-active-bg: #181614;
+  --pill-active-ink: #FFFDF9;
+
+  --shadow-card: 0 1px 2px rgba(24, 22, 20, 0.04), 0 10px 26px -14px rgba(24, 22, 20, 0.12);
+  --shadow-nav: 0 12px 32px -8px rgba(24, 22, 20, 0.16), 0 2px 6px rgba(24, 22, 20, 0.06);
+  --shadow-accent: 0 8px 20px -8px rgba(200, 90, 50, 0.45);
+}
+
+html[data-theme="dark"] {
+  /* Evening Studio — Warm Espresso & Luminous Terracotta */
+  --bg-ground: #13110F;
+  --bg-surface: #1E1B18;
+  --bg-subtle: #282420;
+  --bg-elevated: #2E2924;
+  --bg-nav: rgba(30, 27, 24, 0.88);
+
+  --border-subtle: #332E29;
+  --border-strong: #4A423A;
+
+  --ink-primary: #F3EDE2;
+  --ink-secondary: #A9A094;
+  --ink-muted: #7C746A;
+
+  --accent: #E07248;
+  --accent-hover: #EB855D;
+  --accent-soft: rgba(224, 114, 72, 0.15);
+  --accent-border: rgba(224, 114, 72, 0.36);
+  --accent-ink: #F29671;
+
+  --correct: #34A874;
+  --correct-bg: rgba(52, 168, 116, 0.14);
+  --correct-border: rgba(52, 168, 116, 0.36);
+  --correct-ink: #72D3A4;
+
+  --wrong: #E55B4E;
+  --wrong-bg: rgba(229, 91, 78, 0.14);
+  --wrong-border: rgba(229, 91, 78, 0.36);
+  --wrong-ink: #F4958C;
+
+  --flag: #E5A93C;
+  --flag-bg: rgba(229, 169, 60, 0.15);
+  --flag-border: rgba(229, 169, 60, 0.36);
+  --flag-ink: #F3CA77;
+
+  --pill-active-bg: #C85A32;
+  --pill-active-ink: #FFFDF9;
+
+  --shadow-card: 0 1px 0 rgba(255, 248, 238, 0.04) inset, 0 14px 32px -14px rgba(0, 0, 0, 0.55);
+  --shadow-nav: 0 14px 36px -6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 248, 238, 0.06) inset;
+  --shadow-accent: 0 10px 24px -8px rgba(224, 114, 72, 0.42);
 }
 
 body {
-  font-family: 'Noto Sans JP', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+  font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
   background-color: var(--bg-ground);
   color: var(--ink-primary);
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', 'Noto Sans JP', Georgia, serif;
+  letter-spacing: -0.02em;
 }
 
 .font-num {
-  font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -34,54 +120,134 @@ pre {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Safe area padding for iOS PWA bottom navigation */
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+/* Warm Editorial Card Surface */
+.studio-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
 }
 
-/* Clean technical manual Markdown styling for mobile lectures */
+/* Tactile Press Feedback (Apple Design: respond on pointer-down) */
+.pressable {
+  transition: transform 110ms ease-out, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Smooth spring-like reveal for answer feedback */
+@keyframes studioReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reveal {
+  animation: studioReveal 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Floating glass navigation bar */
+.studio-glass-nav {
+  background-color: var(--bg-nav);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-nav);
+}
+
+/* Subtle radial terracotta halo for hero mastery card */
+.mastery-halo {
+  background-image: radial-gradient(
+    circle at 82% 35%,
+    rgba(224, 114, 72, 0.16) 0%,
+    rgba(224, 114, 72, 0.04) 42%,
+    transparent 70%
+  );
+}
+
+html[data-theme="dark"] .mastery-halo {
+  background-image: radial-gradient(
+    circle at 82% 35%,
+    rgba(224, 114, 72, 0.24) 0%,
+    rgba(224, 114, 72, 0.06) 45%,
+    transparent 72%
+  );
+}
+
+/* Safe area padding for iOS PWA floating bottom navigation */
+.bottom-safe {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Editorial Monograph Markdown styling for 3-minute mini-lectures */
 .lecture-markdown {
   font-size: 0.9375rem;
-  line-height: 1.75;
-  color: #0F172A;
+  line-height: 1.8;
+  color: var(--ink-primary);
 }
 
 .lecture-markdown h1 {
-  font-size: 1.25rem;
+  font-family: 'Newsreader', 'Noto Sans JP', Georgia, serif;
+  font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.35;
-  margin-bottom: 0.75rem;
-  color: #0F172A;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.875rem;
+  color: var(--ink-primary);
 }
 
 .lecture-markdown h2 {
   font-size: 1.0625rem;
   font-weight: 700;
-  margin-top: 1.75rem;
-  margin-bottom: 0.625rem;
-  padding-bottom: 0.375rem;
-  border-bottom: 1px solid #E2E6ED;
-  color: #0D5C63;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--accent-ink);
 }
 
 .lecture-markdown h3 {
   font-size: 0.95rem;
   font-weight: 700;
-  margin-top: 1.25rem;
+  margin-top: 1.35rem;
   margin-bottom: 0.5rem;
+  color: var(--ink-primary);
 }
 
 .lecture-markdown p {
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.95rem;
+}
+
+.lecture-markdown strong {
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .lecture-markdown blockquote {
-  background-color: #EEF1F6;
-  border-left: 3px solid #0D5C63;
-  padding: 0.75rem 0.875rem;
-  margin: 0.875rem 0 1.125rem;
-  border-radius: 0 0.375rem 0.375rem 0;
-  color: #334155;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  padding: 0.85rem 1rem;
+  margin: 1rem 0 1.25rem;
+  border-radius: 0.875rem;
+  color: var(--ink-secondary);
   font-size: 0.875rem;
 }
 
@@ -91,8 +257,8 @@ pre {
 
 .lecture-markdown ul,
 .lecture-markdown ol {
-  margin: 0.5rem 0 1rem;
-  padding-left: 1.25rem;
+  margin: 0.5rem 0 1.1rem;
+  padding-left: 1.35rem;
 }
 
 .lecture-markdown ul {
@@ -104,31 +270,34 @@ pre {
 }
 
 .lecture-markdown li {
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.45rem;
 }
 
 .lecture-markdown code {
-  background-color: #EEF1F6;
-  color: #0F172A;
-  padding: 0.125rem 0.35rem;
-  border-radius: 0.25rem;
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  padding: 0.1rem 0.38rem;
+  border-radius: 0.35rem;
   font-size: 0.8125rem;
 }
 
 .lecture-markdown pre {
-  background-color: #0F172A;
-  color: #F1F5F9;
-  padding: 0.875rem 1rem;
-  border-radius: 0.5rem;
+  background-color: #1A1715;
+  color: #F3EDE2;
+  border: 1px solid #332E29;
+  padding: 0.95rem 1.05rem;
+  border-radius: 0.875rem;
   overflow-x: auto;
-  margin: 0.875rem 0 1.125rem;
+  margin: 1rem 0 1.25rem;
   font-size: 0.8rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .lecture-markdown pre code {
   background-color: transparent;
   color: inherit;
+  border: none;
   padding: 0;
   font-size: inherit;
 }
@@ -143,17 +312,37 @@ pre {
 }
 
 .lecture-markdown th {
-  background-color: #EEF1F6;
-  color: #0F172A;
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
   font-weight: 600;
   text-align: left;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid #CBD5E1;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
 .lecture-markdown td {
-  padding: 0.5rem 0.625rem;
-  border: 1px solid #E2E6ED;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-subtle);
   vertical-align: top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reveal {
+    animation: none;
+  }
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .studio-glass-nav {
+    background-color: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

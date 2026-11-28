@@ -30,7 +30,7 @@ export function LecturesTab({
     const isRead = !!readLectureIds[activeLecture.id];
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-3.5 animate-reveal">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -41,7 +41,7 @@ export function LecturesTab({
                 onSelectLecture(null);
               }
             }}
-            className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D5C63] cursor-pointer"
+            className="pressable min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent-ink)] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{returnLabel ?? '講義一覧に戻る'}</span>
@@ -50,10 +50,10 @@ export function LecturesTab({
           <button
             type="button"
             onClick={() => onToggleRead(activeLecture.id)}
-            className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`pressable min-h-[36px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               isRead
-                ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
-                : 'bg-white border-[#E2E6ED] text-[#475569]'
+                ? 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct-ink)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-secondary)]'
             }`}
           >
             {isRead ? (
@@ -70,19 +70,19 @@ export function LecturesTab({
           </button>
         </div>
 
-        <article className="bg-white border border-[#E2E6ED] rounded-xl p-5">
+        <article className="studio-card rounded-2xl p-5 sm:p-6">
           <div className="lecture-markdown">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{activeLecture.content}</ReactMarkdown>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#E2E6ED]">
+          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={() => onToggleRead(activeLecture.id)}
-              className={`w-full min-h-[48px] rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              className={`pressable w-full min-h-[50px] rounded-full font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
                 isRead
-                  ? 'bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]'
-                  : 'bg-[#0D5C63] text-white hover:bg-[#09454B]'
+                  ? 'bg-[var(--correct-bg)] text-[var(--correct-ink)] border border-[var(--correct-border)]'
+                  : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-[var(--shadow-accent)]'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -97,20 +97,22 @@ export function LecturesTab({
   const readCount = lectures.filter((l) => readLectureIds[l.id]).length;
 
   return (
-    <div className="space-y-3">
-      <div className="bg-white border border-[#E2E6ED] rounded-xl p-4 flex items-center justify-between">
+    <div className="space-y-4">
+      <div className="studio-card rounded-2xl p-5 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-[#0F172A]">3分ミニ講義</h2>
-          <p className="text-xs text-[#475569] mt-0.5">
+          <h2 className="font-editorial text-lg font-semibold text-[var(--ink-primary)]">
+            3分ミニ講義
+          </h2>
+          <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
             公式ガイドの設計原則・比較表・コード例を要点整理
           </p>
         </div>
-        <span className="font-num text-xs font-bold text-[#0D5C63] bg-[#0D5C63]/8 px-2.5 py-1 rounded-md">
+        <span className="font-num shrink-0 text-xs font-bold text-[var(--accent-ink)] bg-[var(--accent-soft)] border border-[var(--accent-border)] px-3 py-1.5 rounded-full">
           読了 {readCount} / {lectures.length}
         </span>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {lectures.map((lecture) => {
           const isRead = !!readLectureIds[lecture.id];
           return (
@@ -118,19 +120,23 @@ export function LecturesTab({
               key={lecture.id}
               type="button"
               onClick={() => onSelectLecture(lecture.id)}
-              className="w-full text-left bg-white border border-[#E2E6ED] rounded-xl p-4 hover:border-[#0D5C63]/50 transition-colors cursor-pointer flex items-start gap-3"
+              className="pressable studio-card w-full text-left rounded-2xl p-4 hover:border-[var(--border-strong)] cursor-pointer flex items-start gap-3.5"
             >
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                  isRead ? 'bg-[#F0FDF4] text-[#15803D]' : 'bg-[#EEF1F6] text-[#0D5C63]'
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border ${
+                  isRead
+                    ? 'bg-[var(--correct-bg)] border-[var(--correct-border)] text-[var(--correct)]'
+                    : 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
                 }`}
               >
                 {isRead ? <CheckCircle2 className="w-5 h-5" /> : <BookOpen className="w-5 h-5" />}
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-[#0F172A] leading-snug">{lecture.title}</h3>
+                <h3 className="text-[14px] font-bold text-[var(--ink-primary)] leading-snug">
+                  {lecture.title}
+                </h3>
                 {lecture.summary && (
-                  <p className="text-xs text-[#475569] mt-1 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[var(--ink-secondary)] mt-1 line-clamp-2 leading-relaxed">
                     {lecture.summary}
                   </p>
                 )}

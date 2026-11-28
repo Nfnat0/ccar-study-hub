@@ -25,6 +25,18 @@ export interface Question {
   tags: string[];
 }
 
+export interface Flashcard {
+  id: string;
+  exam: ExamId;
+  domain: string;
+  taskStatement: string;
+  front: string;
+  back: string;
+  keyPoint: string;
+  relatedLectureId: string;
+  tags: string[];
+}
+
 export interface Lecture {
   id: string;
   exam: ExamId;
@@ -46,10 +58,34 @@ export interface QuestionProgress {
   nextReviewAt: number;
 }
 
+export interface FlashcardProgress {
+  cardId: string;
+  reviews: number;
+  known: boolean;
+  lastReviewedAt: number;
+}
+
+export type ActivityType = 'question' | 'flashcard' | 'mock' | 'lecture';
+
+export interface ActivityLogEntry {
+  id: string;
+  type: ActivityType;
+  exam: ExamId;
+  timestamp: number;
+  domain?: string;
+  taskStatement?: string;
+  itemId?: string;
+  title: string;
+  result?: 'correct' | 'wrong' | 'known' | 'again' | 'passed' | 'failed' | 'read';
+  detail?: string;
+}
+
 export interface StudyStoreData {
   version: 1;
   progress: Record<string, QuestionProgress>;
   readLectureIds: Record<string, boolean>;
+  flashcardProgress: Record<string, FlashcardProgress>;
+  activityLog: ActivityLogEntry[];
 }
 
 export interface DomainMeta {

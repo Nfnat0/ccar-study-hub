@@ -1,7 +1,12 @@
-import type { ExamId, Lecture, Question } from '../types';
+import type { ExamId, Flashcard, Lecture, Question } from '../types';
 
 const questionModules = import.meta.glob<Question[]>(
   '../../../content/*/questions/*.json',
+  { eager: true, import: 'default' }
+);
+
+const flashcardModules = import.meta.glob<Flashcard[]>(
+  '../../../content/*/flashcards/*.json',
   { eager: true, import: 'default' }
 );
 
@@ -39,12 +44,20 @@ export const ALL_QUESTIONS: Question[] = Object.entries(questionModules)
   .sort(([a], [b]) => a.localeCompare(b))
   .flatMap(([, list]) => (Array.isArray(list) ? list : []));
 
+export const ALL_FLASHCARDS: Flashcard[] = Object.entries(flashcardModules)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .flatMap(([, list]) => (Array.isArray(list) ? list : []));
+
 export const ALL_LECTURES: Lecture[] = Object.entries(lectureModules)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([filePath, raw]) => parseLectureMeta(filePath, raw));
 
 export function getQuestionsByExam(exam: ExamId): Question[] {
   return ALL_QUESTIONS.filter((q) => q.exam === exam);
+}
+
+export function getFlashcardsByExam(exam: ExamId): Flashcard[] {
+  return ALL_FLASHCARDS.filter((c) => c.exam === exam);
 }
 
 export function getLecturesByExam(exam: ExamId): Lecture[] {

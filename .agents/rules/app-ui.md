@@ -7,20 +7,24 @@ globs: app/**
 
 ## 1. アーキテクチャ・オフライン制約
 - **バックエンド禁止**：問題 JSON と講義 Markdown はビルド時に `import.meta.glob` で静的バンドルし、実行時の外部 API 呼び出しを行わない。
-- **完全オフライン動作**：PWA（`vite-plugin-pwa`）で全アセットをプリキャッシュし、学習状態は `localStorage` に永続化する。
+- **完全オフライン動作**：PWA（`vite-plugin-pwa`）で全アセットをプリキャッシュし、学習状態とテーマ設定は `localStorage` に永続化する。
 - **GitHub Pages 対応**：`vite.config.ts` の `base` は本番ビルド時に `/ccar-study-hub/`（または環境変数 `VITE_BASE_PATH`）を使用する。相対パスやハードコードされたルートパス（`/icons/...` 等）は `import.meta.env.BASE_URL` を使う。
 
 ## 2. モバイルファースト・操作性
-- 親指操作を前提とし、下部固定の4タブナビゲーション（`演習` / `復習` / `講義` / `進捗`）を維持する。
+- 親指操作を前提とし、下部フローティング・ピル型の4タブナビゲーション（`演習` / `復習` / `講義` / `進捗`）を維持する。
 - 主要なタップ対象（選択肢ボタン、タブ、フラグ、次へボタン）は最小高さ `48px` 以上を確保し、iOS のホームインジケーター領域向けに `env(safe-area-inset-bottom)` を考慮する。
 - デスクトップ閲覧時でも読みやすい幅（`max-w-lg mx-auto`）に中央配置し、1行の文字数が長くなりすぎないようにする。
+- タップ時は即座の触覚フィードバック（`.pressable:active`）を返し、`prefers-reduced-motion` および `prefers-reduced-transparency` を尊重する。
 
-## 3. デザインシステム（Architectural Blueprint）
-- **カラー**：
-  - Ground `#F7F8FA` / Surface `#FFFFFF` / Subtle `#EEF1F6` / Border `#E2E6ED`
-  - Primary Ink `#0F172A` / Secondary Ink `#475569`
-  - Accent `#0D5C63`（ディープ・ブループリント・ティール）
-  - Correct `#15803D`（`#F0FDF4`） / Incorrect・破綻理由 `#B91C1C`（`#FEF2F2`） / Review Flag `#B45309`（`#FFFBEB`）
-- **禁止事項**：紫グラデーション、クリーム＋テラコッタ配色、過剰なドロップシャドウ、装飾的な ALL-CAPS ラベル乱用を避ける。
-- **タイポグラフィ**：日本語本文は `Noto Sans JP`（`leading-relaxed`）、タイマーやスコア・正答率には `tabular-nums`、コードブロックや CLI フラグのみ等幅フォントを使用する。
-- **回答フィードバック**：回答直後に全選択肢の `failureMechanism` を省略せず視認性高く表示し、1タップで関連ミニ講義へ遷移できるようにする。
+## 3. デザインシステム（Warm Editorial Studio — Light / Dark 両対応）
+- **トークン駆動**：コンポーネント内に生の 16 進カラーを直書きせず、`app/src/index.css` の CSS カスタムプロパティ（`var(--bg-ground)`, `var(--bg-surface)`, `var(--accent)`, `var(--correct)`, `var(--wrong)`, `var(--flag)` 等）を使用する。
+- **Light Mode（Daylight Studio）**：
+  - Ground `#F4EFE6` / Surface `#FFFDF9` / Subtle `#ECE5D8` / Border `#E2D9C9`
+  - Ink `#181614` / `#5C554C` / Accent `#C85A32`（バーント・テラコッタ）
+  - Correct `#1B6B4A` / Failure Mechanism `#B83227` / Review Flag `#B4690E`
+- **Dark Mode（Evening Studio）**：`html[data-theme="dark"]`
+  - Ground `#13110F` / Surface `#1E1B18` / Subtle `#282420` / Border `#332E29`
+  - Ink `#F3EDE2` / `#A9A094` / Accent `#E07248`（ルミナス・テラコッタ）
+  - Correct `#34A874` / Failure Mechanism `#E55B4E` / Review Flag `#E5A93C`
+- **タイポグラフィ**：大型 KPI や見出し・ブランドタイトルに `Newsreader`（`.font-editorial`）、日本語本文に `Noto Sans JP`、数値に `tabular-nums`（`.font-num`）、インラインコード（`` `...` ``）に `JetBrains Mono` を使用する。
+- **回答フィードバック**：回答直後に全選択肢の `failureMechanism` を赤ペン添削スタイルのアノテーションで省略せず表示し、1タップで関連ミニ講義へ遷移できるようにする。
